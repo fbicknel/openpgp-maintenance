@@ -10,3 +10,4 @@ jobs:
       - run: bash tests/test-bootstrap.sh
       - run: bash tests/test-media.sh
       - run: bash tests/test-release.sh
+      - run: bash tests/test-crypto.sh
