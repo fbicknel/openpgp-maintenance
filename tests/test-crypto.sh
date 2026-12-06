@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+repo=$PWD
+work=$(mktemp -d)
+export GNUPGHOME="$work/gnupg"
+mkdir -m 700 "$GNUPGHOME"
+trap 'gpgconf --kill all; rm -rf -- "$work"' EXIT
+gpg --batch --passphrase '' --quick-generate-key 'Disposable release test' ed25519 cert 1d
+primary=$(gpg --with-colons -K | awk -F: '$1=="fpr" {print $10; exit}')
+gpg --batch --passphrase '' --quick-add-key "$primary" ed25519 sign 1d
+signer=$(gpg --with-colons -K | awk -F: '$1=="fpr" {f=$10} END {print f}')
+gpg --export "$primary" > "$work/keyring.gpg"
+bash release-build.sh 0.0.1 "$work/good" "$signer"
+hash() { sha256sum "$1" | cut -d ' ' -f1; }
+manifest=$(hash "$work/good/SHA256SUMS")
+keyhash=$(hash "$work/keyring.gpg")
+verify() { bash "$repo/verify-payload.sh" "$@"; }
+payload=$(verify "$work/good" "$work/keyring.gpg" "$manifest" "$keyhash" "$signer" 0.0.1)
+cmp "$payload/maintain.sh" maintain.sh
+rm -rf -- "$(dirname "$payload")"
+reject() {
+    local expected=$1 output
+    shift
+    if output=$(verify "$@" 2>&1); then
+        rm -rf -- "$(dirname "$output")"
+        echo 'Unexpected acceptance' >&2; exit 1
+    fi
+    grep -Fq "$expected" <<< "$output" || { echo "$output" >&2; exit 1; }
+}
+reset() { rm -rf "$work/bad"; cp -a "$work/good" "$work/bad"; }
+bad() { reject "$1" "$work/bad" "$work/keyring.gpg" "$manifest" "$keyhash" "$signer" 0.0.1; }
+reset; echo tampered >> "$work/bad/maintain.sh"; bad 'Payload mismatch'
+reset; echo tampered >> "$work/bad/SHA256SUMS"; bad 'Manifest digest mismatch'
+reset; echo invalid > "$work/bad/SHA256SUMS.asc"; bad 'Signature verification failed'
+printf invalid > "$work/other.gpg"
+reject 'Keyring digest mismatch' "$work/good" "$work/other.gpg" "$manifest" "$keyhash" "$signer" 0.0.1
+reject 'Unexpected signer' "$work/good" "$work/keyring.gpg" "$manifest" "$keyhash" "$primary" 0.0.1
+reject 'Version mismatch' "$work/good" "$work/keyring.gpg" "$manifest" "$keyhash" "$signer" 0.0.2
+reset; touch "$work/bad/extra"; bad 'Unexpected or missing files'
+reset; rm "$work/bad/maintain.sh"; ln -s "$work/good/maintain.sh" "$work/bad/maintain.sh"; bad 'Not a regular file'
+reset; rm "$work/bad/VERSION"; bad 'Unexpected or missing files'
+reset; echo >> "$work/bad/SHA256SUMS"
+gpg --batch --yes --local-user "$signer!" --armor --detach-sign --output "$work/bad/SHA256SUMS.asc" "$work/bad/SHA256SUMS"
+reject 'Payload mismatch' "$work/bad" "$work/keyring.gpg" "$(hash "$work/bad/SHA256SUMS")" "$keyhash" "$signer" 0.0.1
+echo 'Cryptographic integration tests passed (1 acceptance, 10 rejections)'
