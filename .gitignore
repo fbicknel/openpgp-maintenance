@@ -1,0 +1,9 @@
+*.asc
+*.gpg
+*.rev
+*.key
+*.pem
+*.luks
+*.img
+/local/
+/work/
