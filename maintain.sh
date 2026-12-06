@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Diagnostic-only bootstrap; never run an unauthenticated release offline.
+set -euo pipefail
+export LC_ALL=C
+die() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
+check() {
+    local routes iface state swaps source fstype
+    for cmd in ip findmnt lsblk awk; do
+        command -v "$cmd" >/dev/null || die "Missing command: $cmd"
+    done
+    routes=$(ip -4 route show table all) || die "Cannot inspect IPv4 routes"
+    [[ -z "$routes" ]] || die "IPv4 routes present"
+    routes=$(ip -6 route show table all) || die "Cannot inspect IPv6 routes"
+    [[ -z "$routes" ]] || die "IPv6 routes present"
+    for iface in /sys/class/net/*; do
+        [[ -e "$iface" ]] || die "Cannot inspect network interfaces"
+        [[ ${iface##*/} == lo ]] && continue
+        state=$(cat "$iface/flags") || die "Cannot read interface flags"
+        [[ "$state" =~ ^0x[0-9a-fA-F]+$ ]] || die "Invalid interface flags"
+        (( (state & 1) == 0 )) || die "Interface administratively up: ${iface##*/}"
+    done
+    swaps=$(awk 'NR>1 {print $1}' /proc/swaps) || die "Cannot inspect swap"
+    while IFS= read -r source; do
+        [[ -z "$source" ]] && continue
+        [[ "$source" =~ ^/dev/zram[0-9]+$ ]] || die "Non-zram swap: $source"
+        [[ -r "/sys/block/${source##*/}/backing_dev" ]] || die "Cannot verify zram backing device"
+        [[ $(cat "/sys/block/${source##*/}/backing_dev") == none ]] || die "zram has backing storage"
+    done <<< "$swaps"
+    fstype=$(findmnt -n -o FSTYPE --target /tmp) || die "Cannot inspect /tmp"
+    [[ "$fstype" == tmpfs ]] || die "/tmp is not tmpfs"
+    printf '%s\n' 'Diagnostic checks passed. Manual isolation and media verification still required.'
+}
+case "${1:-}" in
+    --check) [[ $# == 1 ]] || die "Unexpected arguments"; check ;;
+    --help|-h) printf '%s\n' 'Usage: bash maintain.sh --check | --help' ;;
+    *) die "Use --help; no production operations implemented" ;;
+esac
