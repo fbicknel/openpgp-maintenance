@@ -37,6 +37,18 @@ BOOT
     done
     printf 'bash "$work/verify-release.sh" "$1" "$2/keyring.gpg" %s %s %s %s\n' "$manifest" "$keyhash" "$4" "$1"
 } > "$out/verification/bootstrap.sh"
+# Full ceremony entry point; independently authenticate before execution.
+{
+    cat "$src/ceremony-header.sh"
+    for f in maintain.sh verify-release.sh verify-payload.sh; do
+        printf 'cat > "$work/%s" <<'"'"'EMBEDDED_SCRIPT'"'"'\n' "$f"
+        cat "$src/$f"
+        printf 'EMBEDDED_SCRIPT\n'
+    done
+    printf 'version=%s\nmanifest=%s\nkeyhash=%s\nsigner=%s\n' "$1" "$manifest" "$keyhash" "$4"
+    cat "$src/ceremony-body.sh"
+} > "$out/verification/ceremony.sh"
+bash -n "$out/verification/ceremony.sh"
 bash -n "$out/verification/bootstrap.sh"
 {
     printf 'OPENPGP MAINTENANCE — CRYPTOGRAPHIC TRUST RECORD\n'
@@ -45,6 +57,7 @@ bash -n "$out/verification/bootstrap.sh"
     printf 'Verifier SHA256 (verify-release.sh): %s\n' "$(hash "$out/verification/verify-release.sh")"
     printf 'Verifier SHA256 (verify-payload.sh): %s\n' "$(hash "$out/verification/verify-payload.sh")"
     printf 'Bootstrap SHA256: %s\n' "$(hash "$out/verification/bootstrap.sh")"
+    printf 'Ceremony SHA256: %s\n' "$(hash "$out/verification/ceremony.sh")"
     printf 'Boot media hashes: independently record and verify before use.\n'
     printf 'Review and print on trusted workstation; never trust a replacement record from USB.\n'
 } > "$out/TRUST-RECORD.txt"
