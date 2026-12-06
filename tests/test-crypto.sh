@@ -51,5 +51,7 @@ grep -Fq "Keyring SHA256: $(hash "$work/deploy/verification/keyring.gpg")" "$rec
 for f in verify-release.sh verify-payload.sh; do
     grep -Fq "Verifier SHA256 ($f): $(hash "$work/deploy/verification/$f")" "$record"
 done
+bash -n "$work/deploy/verification/bootstrap.sh"
+grep -Fq "Bootstrap SHA256: $(hash "$work/deploy/verification/bootstrap.sh")" "$record"
 echo 'Deployment preparation test passed'
 echo 'Cryptographic integration tests passed (1 acceptance, 10 rejections)'
