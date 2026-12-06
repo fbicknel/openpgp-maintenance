@@ -18,12 +18,33 @@ manifest=$(hash "$out/toolkit/SHA256SUMS")
 keyhash=$(hash "$out/verification/keyring.gpg")
 payload=$(bash "$src/verify-payload.sh" "$out/toolkit" "$out/verification/keyring.gpg" "$manifest" "$keyhash" "$4" "$1")
 rm -rf -- "$(dirname "$payload")"
+# Generate one authenticated executable with embedded trust parameters.
+{
+    cat <<'BOOT'
+#!/usr/bin/env bash
+set -euo pipefail
+export LC_ALL=C
+umask 077
+[[ $# == 2 ]] || { echo 'Usage: bootstrap.sh TOOLKIT_RELEASE_DIR VERIFICATION_RELEASE_DIR' >&2; exit 1; }
+[[ $(findmnt -n -o FSTYPE --target /tmp) == tmpfs ]] || exit 1
+work=$(mktemp -d /tmp/bootstrap.XXXXXXXX)
+trap 'rm -rf -- "$work"' EXIT
+BOOT
+    for f in verify-release.sh verify-payload.sh; do
+        printf 'cat > "$work/%s" <<'"'"'EMBEDDED_SCRIPT'"'"'\n' "$f"
+        cat "$src/$f"
+        printf 'EMBEDDED_SCRIPT\n'
+    done
+    printf 'bash "$work/verify-release.sh" "$1" "$2/keyring.gpg" %s %s %s %s\n' "$manifest" "$keyhash" "$4" "$1"
+} > "$out/verification/bootstrap.sh"
+bash -n "$out/verification/bootstrap.sh"
 {
     printf 'OPENPGP MAINTENANCE — CRYPTOGRAPHIC TRUST RECORD\n'
     printf 'Version: %s\nPrimary fingerprint: %s\nSigning fingerprint: %s\n' "$1" "$3" "$4"
     printf 'Manifest SHA256: %s\nKeyring SHA256: %s\n' "$manifest" "$keyhash"
     printf 'Verifier SHA256 (verify-release.sh): %s\n' "$(hash "$out/verification/verify-release.sh")"
     printf 'Verifier SHA256 (verify-payload.sh): %s\n' "$(hash "$out/verification/verify-payload.sh")"
+    printf 'Bootstrap SHA256: %s\n' "$(hash "$out/verification/bootstrap.sh")"
     printf 'Boot media hashes: independently record and verify before use.\n'
     printf 'Review and print on trusted workstation; never trust a replacement record from USB.\n'
 } > "$out/TRUST-RECORD.txt"
