@@ -9,3 +9,4 @@ jobs:
       - uses: actions/checkout@v4
       - run: bash tests/test-bootstrap.sh
       - run: bash tests/test-media.sh
+      - run: bash tests/test-release.sh
