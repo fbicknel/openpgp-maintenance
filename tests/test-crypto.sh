@@ -43,4 +43,13 @@ reset; rm "$work/bad/VERSION"; bad 'Unexpected or missing files'
 reset; echo >> "$work/bad/SHA256SUMS"
 gpg --batch --yes --local-user "$signer!" --armor --detach-sign --output "$work/bad/SHA256SUMS.asc" "$work/bad/SHA256SUMS"
 reject 'Payload mismatch' "$work/bad" "$work/keyring.gpg" "$(hash "$work/bad/SHA256SUMS")" "$keyhash" "$signer" 0.0.1
+bash "$repo/prepare-deployment.sh" 0.0.1 "$work/deploy" "$primary" "$signer"
+record="$work/deploy/TRUST-RECORD.txt"
+grep -Fq "Signing fingerprint: $signer" "$record"
+grep -Fq "Manifest SHA256: $(hash "$work/deploy/toolkit/SHA256SUMS")" "$record"
+grep -Fq "Keyring SHA256: $(hash "$work/deploy/verification/keyring.gpg")" "$record"
+for f in verify-release.sh verify-payload.sh; do
+    grep -Fq "Verifier SHA256 ($f): $(hash "$work/deploy/verification/$f")" "$record"
+done
+echo 'Deployment preparation test passed'
 echo 'Cryptographic integration tests passed (1 acceptance, 10 rejections)'
