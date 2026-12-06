@@ -53,5 +53,11 @@ for f in verify-release.sh verify-payload.sh; do
 done
 bash -n "$work/deploy/verification/bootstrap.sh"
 grep -Fq "Bootstrap SHA256: $(hash "$work/deploy/verification/bootstrap.sh")" "$record"
+bash -n "$work/deploy/verification/ceremony.sh"
+grep -Fq "Ceremony SHA256: $(hash "$work/deploy/verification/ceremony.sh")" "$record"
+if bash "$work/deploy/verification/ceremony.sh" unexpected >"$work/ceremony-error" 2>&1; then
+    echo 'Unexpected ceremony argument acceptance' >&2; exit 1
+fi
+grep -Fq 'Run as root without arguments' "$work/ceremony-error"
 echo 'Deployment preparation test passed'
 echo 'Cryptographic integration tests passed (1 acceptance, 10 rejections)'
