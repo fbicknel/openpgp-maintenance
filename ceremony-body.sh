@@ -1,4 +1,11 @@
 # Isolation checks precede package installation and media discovery.
+# Physical isolation is required before running this authenticated script.
+for iface in /sys/class/net/*; do
+    [[ -e "$iface" ]] || die 'Cannot inspect interfaces'
+    name=$(basename "$iface")
+    [[ "$name" == lo ]] && continue
+    ip link set dev "$name" down || die "Cannot disable $name"
+done
 bash "$work/maintain.sh" --check >&2
 [[ $(findmnt -n -o FSTYPE --target /run/install/repo) == iso9660 ]] || die 'DVD repository not mounted as ISO9660'
 [[ -d /run/install/repo/BaseOS/repodata && -d /run/install/repo/AppStream/repodata ]] || die 'DVD repositories missing'
