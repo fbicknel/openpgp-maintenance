@@ -3,15 +3,28 @@
 set -euo pipefail
 export LC_ALL=C
 die() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
+check_routes() {
+    local routes=$1 family=$2
+    # Only kernel local/broadcast routes on loopback are permitted.
+    awk 'NF {
+        if ($1 != "local" && $1 != "broadcast") exit 1
+        n=0
+        for(i=1;i<=NF;i++) {
+            if ($i=="dev") { if ($(i+1)!="lo") exit 1; n++ }
+            if ($i=="via" || $i=="nexthop") exit 1
+        }
+        if(n!=1) exit 1
+    }' <<< "$routes" || die "$family non-loopback or unexpected routes present"
+}
 check() {
     local routes iface state swaps source fstype
     for cmd in ip findmnt lsblk awk; do
         command -v "$cmd" >/dev/null || die "Missing command: $cmd"
     done
     routes=$(ip -4 route show table all) || die "Cannot inspect IPv4 routes"
-    [[ -z "$routes" ]] || die "IPv4 routes present"
+    check_routes "$routes" IPv4
     routes=$(ip -6 route show table all) || die "Cannot inspect IPv6 routes"
-    [[ -z "$routes" ]] || die "IPv6 routes present"
+    check_routes "$routes" IPv6
     for iface in /sys/class/net/*; do
         [[ -e "$iface" ]] || die "Cannot inspect network interfaces"
         [[ ${iface##*/} == lo ]] && continue
