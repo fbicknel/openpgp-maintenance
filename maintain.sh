@@ -44,6 +44,7 @@ check() {
     printf '%s\n' 'Diagnostic checks passed. Manual isolation and media verification still required.'
 }
 case "${1:-}" in
+    --check-routes) [[ $# == 1 ]] || die "Unexpected arguments"; check_routes "$(cat)" test ;;
     --check) [[ $# == 1 ]] || die "Unexpected arguments"; check ;;
     --help|-h) printf '%s\n' 'Usage: bash maintain.sh --check | --help' ;;
     *) die "Use --help; no production operations implemented" ;;
