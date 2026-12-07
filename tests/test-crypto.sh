@@ -59,5 +59,14 @@ if bash "$work/deploy/verification/ceremony.sh" unexpected >"$work/ceremony-erro
     echo 'Unexpected ceremony argument acceptance' >&2; exit 1
 fi
 grep -Fq 'Run as root without arguments' "$work/ceremony-error"
+route_check() { bash "$repo/maintain.sh" --check-routes; }
+printf '%s\n' 'local 127.0.0.0/8 dev lo table local proto kernel scope host src 127.0.0.1' 'broadcast 127.255.255.255 dev lo table local proto kernel scope link src 127.0.0.1' 'local ::1 dev lo table local proto kernel metric 0' | route_check
+printf '' | route_check
+for route in 'default via 192.0.2.1 dev eth0' 'local 192.0.2.2 dev eth0 table local' 'default dev lo' 'local ::1 dev lo nexthop dev eth0'; do
+    if printf '%s\n' "$route" | route_check; then
+        echo "Unexpected route acceptance: $route" >&2; exit 1
+    fi
+done
+echo 'Route policy regression tests passed'
 echo 'Deployment preparation test passed'
 echo 'Cryptographic integration tests passed (1 acceptance, 10 rejections)'
