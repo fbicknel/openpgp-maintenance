@@ -20,7 +20,7 @@ dev=$(sudo blkid -c /dev/null -t "UUID=$uuid" -o device)
 disk=/dev/$(lsblk -ndo PKNAME "$dev")
 [[ $(lsblk -ndo SERIAL "$disk") == "$serial" ]] || die 'Serial mismatch'
 [[ $(lsblk -ndo LABEL "$dev") == "$label" ]] || die 'Label mismatch'
-[[ $(lsblk -ndo PARTN "$dev") == "$part" ]] || die 'Partition mismatch'
+[[ $(lsblk -nrdo PARTN "$dev") == "$part" ]] || die 'Partition mismatch'
 [[ $(lsblk -ndo TRAN "$disk") == usb ]] || die 'Not USB'
 boot_check() {
     [[ $(sudo blockdev --getsz "$disk") == 250626566 ]] || die 'Unexpected boot disk size'
