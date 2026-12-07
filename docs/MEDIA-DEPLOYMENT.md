@@ -1,0 +1,3 @@
+# Connected workstation deployment
+
+Run `bash deploy-media.sh toolkit|1|2 RELEASE_DIRECTORY` as an ordinary user. Connect only the intended drive. The script checks the current kit's UUID, serial, partition, label and USB transport; prompts for authorization; creates a new version directory without overwriting existing releases; verifies read-back. Toolkit deployment checks all four established boot-region hashes before and after writing. These identifiers and hashes are site-specific and must be migrated to configuration for the future boot builder. No encrypted partition is written. A failed copy can leave a partial version directory; investigate before retrying. Print the independently retained trust record separately. Privileged hardware acceptance required.
