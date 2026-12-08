@@ -1,6 +1,6 @@
 #version=RHEL10
 # Experimental live image; no production secrets.
-text
+# Lorax controls installer display mode.
 url --url=file:///mnt/alma-dvd/BaseOS
 repo --name=AppStream --baseurl=file:///mnt/alma-dvd/AppStream
 lang en_US.UTF-8
