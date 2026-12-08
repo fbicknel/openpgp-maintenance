@@ -31,3 +31,16 @@ Living inventory: update with every newly discovered dependency. Distinguish obs
 ## Host qualification observations
 
 VirtualBox 7.2.22r175245; guest type RedHat10_64 available. Host observed 30 GiB RAM, 22 logical CPUs, 511 GiB available disk. Proposed build VM: 8 CPUs, 8192 MiB RAM, dynamic 100 GiB VDI. Provisioner additionally uses sed (Ubuntu sed package). VM creation and guest installation not yet validated. No existing VMs are repurposed.
+
+## Initial AlmaLinux build toolchain
+
+Installed successfully on the minimal AlmaLinux 10.3 build VM using `sudo dnf install -y lorax lorax-lmc-novirt pykickstart xorriso`. Candidate versions observed in AppStream:
+
+| Direct package | Observed available version-release | Purpose |
+|---|---|---|
+| lorax | 40.5.19-1.el10.alma.1 | Provides /usr/sbin/livemedia-creator |
+| lorax-lmc-novirt | 40.5.19-1.el10.alma.1 | Non-virtualized Anaconda build dependencies |
+| pykickstart | 3.52.13-1.el10.alma.1 | Kickstart validation |
+| xorriso | 1.5.6-6.el10 | ISO manipulation |
+
+DNF preview: 284 additional packages, 173 M download, 700 M installed size, no upgrades reported. Installation completion reported by operator. Exact installed versions and resulting RPM inventory pending verification. Toolchain functionality and sufficiency not yet qualified. Prefer --no-virt inside the dedicated build VM to avoid nested virtualization. Preserve pristine snapshot for later installer acceptance.
