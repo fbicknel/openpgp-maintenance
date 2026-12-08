@@ -27,3 +27,7 @@ Living inventory: update with every newly discovered dependency. Distinguish obs
 - Test on clean Ubuntu and AlmaLinux VMs; run installer twice, verify prerequisites, then exercise actual build workflow. For nested VirtualBox testing, qualify nested virtualization or test host provisioning separately on physical hardware.
 - Offline runtime dependencies must be incorporated into the authenticated image; no network package installation during ceremonies.
 - Current inventory is preliminary, not a complete installation specification.
+
+## Host qualification observations
+
+VirtualBox 7.2.22r175245; guest type RedHat10_64 available. Host observed 30 GiB RAM, 22 logical CPUs, 511 GiB available disk. Proposed build VM: 8 CPUs, 8192 MiB RAM, dynamic 100 GiB VDI. Provisioner additionally uses sed (Ubuntu sed package). VM creation and guest installation not yet validated. No existing VMs are repurposed.
