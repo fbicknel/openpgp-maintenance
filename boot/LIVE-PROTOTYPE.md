@@ -1,0 +1,5 @@
+# Experimental live image
+
+DVD mounted read-only at /mnt/alma-dvd; BaseOS and AppStream repoquery confirmed kernel 6.12.0-264.16.1.el10_3, dracut-live 107-11.el10, grub2-efi-x64 2.12-56.el10.alma.1, shim-x64 16.1-4.el10.alma.1, gnupg2 2.4.5-5.el10, pinentry-tty 1.3.1-1.el10, cryptsetup 2.8.6-2.el10, e2fsprogs 1.47.1-5.el10, diffutils 3.10-8.el10, iproute 7.0.0-2.el10. Lorax help confirms make-iso, no-virt, resultdir, tmp, iso-only and extra-boot-args; ksvalidator supports RHEL10. Additional @core dependencies and boot template compatibility unverified.
+
+First validate Kickstart with ksvalidator -v RHEL10. Build only in disposable OpenPGP-Build VM with no physical disks or USB attached. No production keys. Prototype root console autologin is intentional for isolated test media; network services disabled but isolation not yet qualified. No production use. Build source DVD authenticated on host; guest toolchain acquired from AppStream. Build output not yet authenticated or tested. No-virt Anaconda storage isolation must be verified before running build; hostname guard alone is not a security boundary.
