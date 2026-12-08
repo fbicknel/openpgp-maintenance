@@ -1,5 +1,16 @@
 # Isolation checks precede package installation and media discovery.
 # Physical isolation is required before running this authenticated script.
+echo 'Disabling network management services...'
+command -v systemctl >/dev/null || die 'Missing systemctl'
+for unit in NetworkManager.service NetworkManager.socket systemd-networkd.service systemd-networkd.socket wpa_supplicant.service iwd.service bluetooth.service; do
+    state=$(systemctl show -p LoadState --value "$unit") || die "Cannot inspect $unit"
+    [[ "$state" == not-found ]] && continue
+    systemctl mask --runtime --now "$unit" || die "Cannot disable $unit"
+done
+if command -v rfkill >/dev/null; then
+    rfkill block all || die 'Cannot block radios'
+fi
+echo 'Disabling non-loopback interfaces...'
 for iface in /sys/class/net/*; do
     [[ -e "$iface" ]] || die 'Cannot inspect interfaces'
     name=$(basename "$iface")
