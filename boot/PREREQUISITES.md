@@ -1,0 +1,29 @@
+# Boot builder prerequisite inventory
+
+Living inventory: update with every newly discovered dependency. Distinguish observed, required, proposed and validated dependencies. Do not infer package availability from an existing workstation.
+
+| Environment | Commands / capability | Candidate package | Purpose | Status |
+|---|---|---|---|---|
+| Ubuntu host | VBoxManage | VirtualBox (distribution/vendor package TBD) | VM provisioning | Observed; version pending |
+| Ubuntu host | bash, awk | bash, awk provider | Verification scripts | Exercised |
+| Ubuntu host | sha256sum, dd, cut, realpath, mktemp, basename, mkdir, rm | coreutils | ISO verification | Exercised |
+| Ubuntu host | gpgv, gpg | gpgv, gpg | Vendor verification and release signing | Exercised |
+| Ubuntu host | git | git | Source control | Exercised |
+| Ubuntu host | sudo, lsblk, blkid, blockdev, findmnt, mount, umount, mountpoint | sudo, util-linux, mount | USB deployment | Exercised |
+| Ubuntu host | diff | diffutils | Deployment read-back | Exercised |
+| AlmaLinux build VM | Image construction tools | TBD | Build customized boot image | Pending selection |
+| Acceptance VM | UEFI, disconnected networking | VirtualBox capabilities | Clean boot testing | Proposed |
+| Offline runtime | cmp, pinentry-tty, mkfs.ext4, cryptsetup | diffutils, pinentry-tty, e2fsprogs, cryptsetup | Ceremony dependencies | Exercised with DVD installation in 0.1.4 |
+| Offline runtime | gpg, gpgv, gpgconf | gnupg2 (verify package ownership) | Cryptography | Exercised |
+| Offline runtime | ip, systemctl, rfkill (optional in 0.1.4) | iproute, systemd, util-linux or distro-specific provider | Network isolation | Exercised except rfkill availability unconfirmed |
+| Offline runtime | bash, awk, coreutils, mount, losetup, blkid, findmnt, lsblk | Distro package mapping TBD | Bootstrap and media handling | Exercised |
+
+## Installation acceptance requirements
+
+- Provide separate check and install modes per environment; check mode must not mutate the system.
+- Document supported OS versions, repositories, package mappings and minimum versions where justified.
+- Installation must be idempotent, explicit about privileged changes, and fail closed on missing dependencies.
+- Record installed package versions and repository provenance for builds.
+- Test on clean Ubuntu and AlmaLinux VMs; run installer twice, verify prerequisites, then exercise actual build workflow. For nested VirtualBox testing, qualify nested virtualization or test host provisioning separately on physical hardware.
+- Offline runtime dependencies must be incorporated into the authenticated image; no network package installation during ceremonies.
+- Current inventory is preliminary, not a complete installation specification.
