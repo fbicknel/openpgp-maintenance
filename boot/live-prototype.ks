@@ -20,6 +20,9 @@ shutdown
 kernel
 dracut-live
 grub2-efi-x64
+grub2-efi-x64-cdboot
+grub2-pc-modules
+grub2-tools
 shim-x64
 gnupg2
 pinentry-tty
@@ -29,6 +32,10 @@ diffutils
 iproute
 %end
 %post --erroronfail
+set -eu
+for file in /usr/lib/grub/i386-pc/moddep.lst /usr/lib/grub/i386-pc/boot_hybrid.img /boot/efi/EFI/almalinux/gcdx64.efi /boot/efi/EFI/almalinux/shimx64.efi /boot/efi/EFI/almalinux/mmx64.efi /usr/share/grub/unicode.pf2; do
+    test -s "$file" || { echo "Missing boot dependency: $file" >&2; exit 1; }
+done
 systemctl set-default multi-user.target
 mkdir -p /etc/systemd/system/getty@tty1.service.d
 cat > /etc/systemd/system/getty@tty1.service.d/live.conf <<'EOF'
