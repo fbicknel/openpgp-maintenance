@@ -44,3 +44,9 @@ Installed successfully on the minimal AlmaLinux 10.3 build VM using `sudo dnf in
 | xorriso | 1.5.6-6.el10 | ISO manipulation |
 
 DNF preview: 284 additional packages, 173 M download, 700 M installed size, no upgrades reported. Installation completion reported by operator. Exact installed versions and resulting RPM inventory pending verification. Toolchain functionality and sufficiency not yet qualified. Prefer --no-virt inside the dedicated build VM to avoid nested virtualization. Preserve pristine snapshot for later installer acceptance.
+
+## Initial AlmaLinux build toolchain
+
+Installed from AppStream: lorax and lorax-lmc-novirt 40.5.19-1.el10.alma.1.x86_64_v2; pykickstart 3.52.13-1.el10.alma.1.noarch; xorriso 1.5.6-6.el10.x86_64_v2. Lorax provides livemedia-creator; novirt enables non-virtualized construction; pykickstart validates Kickstart; xorriso manipulates ISO images.
+
+Installation: `sudo dnf install -y lorax lorax-lmc-novirt pykickstart xorriso`. Preview: 284 packages, 173 M download, 700 M installed, no upgrades reported. Actual RPM count 704 versus baseline 419; discrepancy of one unverified. Installed versions confirmed with rpm -q. Sorted inventory saved in ~/build-baseline/rpm-toolchain.txt. Cold snapshot Pristine-10.3 taken before installation. Versions are observed baselines, not minimum constraints. Functional image construction pending. Non-virtualized build provisionally selected to avoid nested virtualization.
