@@ -19,6 +19,7 @@ shutdown
 @core
 kernel
 dracut-live
+isomd5sum
 grub2-efi-x64
 grub2-efi-x64-cdboot
 grub2-pc-modules
@@ -36,6 +37,20 @@ set -eu
 for file in /usr/lib/grub/i386-pc/moddep.lst /usr/lib/grub/i386-pc/boot_hybrid.img /boot/efi/EFI/almalinux/gcdx64.efi /boot/efi/EFI/almalinux/shimx64.efi /boot/efi/EFI/almalinux/mmx64.efi /usr/share/grub/unicode.pf2; do
     test -s "$file" || { echo "Missing boot dependency: $file" >&2; exit 1; }
 done
+# Local, version-scoped backport of dracut-ng PR #1340.
+# The DVD RPM contains a stray invocation before the library is sourced.
+hook=/usr/lib/dracut/modules.d/90livenet/parse-livenet.sh
+test "$(rpm -q --qf '%{VERSION}-%{RELEASE}' dracut-live)" = 107-11.el10
+test "$(grep -Fxc 'get_url_handler' "$hook")" = 1
+awk '/^get_url_handler$/ { if (getline > 0 && $0 == "command -v get_url_handler > /dev/null || . /lib/url-lib.sh") found=1 } END { exit !found }' "$hook"
+sed -i '/^get_url_handler$/d' "$hook"
+test -x /usr/bin/checkisomd5
+# Dedicated tmpfs; do not rely on the RAM-backed root overlay alone.
+if grep -Eq '^[[:space:]]*[^#[:space:]]+[[:space:]]+/tmp[[:space:]]' /etc/fstab; then
+    echo "Unexpected existing /tmp fstab entry" >&2
+    exit 1
+fi
+printf '\n%s\n' 'tmpfs /tmp tmpfs mode=1777,nosuid,nodev 0 0' >> /etc/fstab
 systemctl set-default multi-user.target
 mkdir -p /etc/systemd/system/getty@tty1.service.d
 cat > /etc/systemd/system/getty@tty1.service.d/live.conf <<'EOF'
