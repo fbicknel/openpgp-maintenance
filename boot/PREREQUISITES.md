@@ -82,3 +82,6 @@ Host console automation requires VBoxManage (observed VirtualBox 7.2.22), Bash, 
 
 
 Verified host construction automation uses OpenSSH client (ssh/scp), Bash and GNU coreutils (sha256sum, mktemp, cp/mv, ln, stat, cmp, dirname/basename); builder uses SSH server, Bash, coreutils, sudo and the existing qualified build tools. An established verified host key and key-based builder login are prerequisites. The automation preserves interactive sudo authorization. Real deployment/build/export acceptance remains pending; mocked tests require no VM or SSH credentials.
+
+
+The acceptance cold-boot wrapper requires existing VirtualBox CLI and known experimental VM configuration, Bash, GNU coreutils (realpath, sha256sum), grep and awk. The observed SATA slot key is "SATA-0-0"; remaining machine-readable keys are expected from VirtualBox and must be confirmed at actual acceptance. No changes to isolation settings are performed. Existing mock tests do not qualify actual VirtualBox behavior.
