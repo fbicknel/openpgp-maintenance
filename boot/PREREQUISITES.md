@@ -85,3 +85,6 @@ Verified host construction automation uses OpenSSH client (ssh/scp), Bash and GN
 
 
 The acceptance cold-boot wrapper requires existing VirtualBox CLI and known experimental VM configuration, Bash, GNU coreutils (realpath, sha256sum), grep and awk. The observed SATA slot key is "SATA-0-0"; remaining machine-readable keys are expected from VirtualBox and must be confirmed at actual acceptance. No changes to isolation settings are performed. Existing mock tests do not qualify actual VirtualBox behavior.
+
+
+Grouped lifecycle commands require GNU Make (MAKECMDGOALS), Bash, VirtualBox CLI (showvminfo, controlvm acpipowerbutton/savestate, startvm), and coreutils sleep. ACPI shutdown depends on the guest responding to the virtual power button. The previously qualified acceptance startup wrapper remains responsible for verified ISO attachment. Actual state transitions and graceful shutdown behavior require real VM acceptance; mock tests exercise parsing and guards without requiring VirtualBox.

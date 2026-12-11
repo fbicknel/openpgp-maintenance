@@ -1,10 +1,36 @@
 # Common development operations. Default target has no side effects.
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
-TESTS := tests/test-bootstrap.sh tests/test-media.sh tests/test-release.sh tests/test-crypto.sh tests/test-publish.sh tests/test-runner.sh tests/test-acceptance.sh tests/test-vm-console.sh tests/test-host-build.sh tests/test-start-acceptance.sh
+TESTS := tests/test-bootstrap.sh tests/test-media.sh tests/test-release.sh tests/test-crypto.sh tests/test-publish.sh tests/test-runner.sh tests/test-acceptance.sh tests/test-vm-console.sh tests/test-host-build.sh tests/test-start-acceptance.sh tests/test-vm-lifecycle.sh
 VM_DELAY ?= 0
 export TEXT VM_DELAY SCREENSHOT WORKSPACE ISO ISO_SHA256
 export VERSION OUT SIGNER_FPR PRIMARY_FPR KEYRING MANIFEST_SHA KEYRING_SHA CONFIRM
+# GNU Make treats every word as a goal. Validate grouped syntax at parse time
+# before any recipe runs, including under parallel make.
+ifneq ($(filter build acceptance,$(MAKECMDGOALS)),)
+vm_group := $(firstword $(MAKECMDGOALS))
+ifneq ($(filter build acceptance,$(vm_group)),$(vm_group))
+$(error Usage: make build|acceptance [operation]; cannot combine with other targets)
+endif
+ifneq ($(word 3,$(MAKECMDGOALS)),)
+$(error Specify exactly one VM group and at most one operation)
+endif
+vm_action := $(or $(word 2,$(MAKECMDGOALS)),help)
+vm_actions := startup poweroff status help
+ifeq ($(vm_group),build)
+vm_actions += suspend resume
+endif
+ifeq ($(filter $(vm_actions),$(vm_action)),)
+$(error Unsupported operation $(vm_action) for $(vm_group); use make $(vm_group) help)
+endif
+.PHONY: $(vm_group) $(word 2,$(MAKECMDGOALS))
+$(vm_group):
+	@bash boot/vm-lifecycle.sh $(vm_group) $(vm_action)
+ifneq ($(word 2,$(MAKECMDGOALS)),)
+$(vm_action):
+	@:
+endif
+else
 .PHONY: help test testduration release deployment publish vmtype vmrun vmscreenshot boot-deploy boot-build boot-export boot-acceptance
 help:
 	@printf '%s\n' \
@@ -19,7 +45,9 @@ help:
 	  'make boot-deploy   Deploy and verify current build inputs via SSH' \
 	  'make boot-build    Verify deployed inputs and start fresh build' \
 	  'make boot-export   Verify and export ISO (WORKSPACE OUT)' \
-	  'make boot-acceptance Verify ISO and cold-start acceptance VM (ISO ISO_SHA256)'
+	  'make boot-acceptance Verify ISO and cold-start acceptance VM (ISO ISO_SHA256)' \
+	  'make build [operation]       Manage build VM; no operation shows help' \
+	  'make acceptance [operation]  Manage acceptance VM; no operation shows help'
 
 test:
 	@bash tests/run-suites.sh $(TESTS)
@@ -60,3 +88,5 @@ boot-export:
 
 boot-acceptance:
 	@bash boot/start-acceptance-vm.sh "$$ISO" "$$ISO_SHA256"
+
+endif
