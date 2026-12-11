@@ -76,3 +76,6 @@ GNU Make, Bash, Git, GnuPG (gpg, gpgv, gpgconf), coreutils and util-linux on the
 ## Prototype 3 acceptance checker
 
 Existing runtime packages supply Bash, coreutils (stat), grep, awk, util-linux (findmnt, losetup, lsblk, swapon), iproute, systemd (journalctl), procps-ng (free), rpm and the seven required maintenance RPMs. Their commands were exercised manually in Prototype 2 except automated aggregation and exact checker invocation. No new network installation is intended. Verify the complete inventory in the next live build. The build wrapper uses cat, printf, chmod, cmp and ksvalidator to embed/validate the checker and debugfs to check a recovered image; recovery checker gate pending VM exercise.
+
+
+Host console automation requires VBoxManage (observed VirtualBox 7.2.22), Bash, grep, and coreutils sleep/rm; keyboardputstring, keyboardputscancode and screenshotpng exercised manually. Make wrapper and exclusive screenshot creation remain pending real VM acceptance. Mock test requires no VirtualBox installation.

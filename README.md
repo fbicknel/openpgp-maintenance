@@ -42,3 +42,17 @@ make publish VERSION="$version" OUT="$toolkit_dir" KEYRING="$keyring" \
 ```
 
 Supply the two SHA256 digests and signer from an independently retained trusted record, not from downloaded release files. KEYRING identifies the independently authenticated public verification keyring. The command authenticates the manifest and payload, compares payload scripts with tagged source, and publishes only VERSION, maintain.sh, mount-public.sh, SHA256SUMS and SHA256SUMS.asc. It does not publish ceremony scripts, keyrings, trust records, USB images or backups; does not create or push tags; and does not replace an existing GitHub release. Never treat GitHub publication as physical boot qualification or independent authentication of a downloaded trust record. A real GitHub publication is an owner-controlled action; local tests mock it.
+
+
+### Acceptance VM console (connected Ubuntu host)
+
+These targets operate exclusively on the running experimental OpenPGP-Acceptance VM. Keep the VM isolated and at an empty shell prompt. Do not use for production keys, passphrases or destructive commands. Keyboard delivery can lose characters even when VBoxManage succeeds.
+
+```bash
+make vmtype TEXT='acceptance-check'
+make vmrun TEXT='acceptance-check'
+make vmtype TEXT='acceptance-check' VM_DELAY=0.10
+make vmscreenshot SCREENSHOT=/tmp/acceptance-03.png
+```
+
+vmtype does not send Enter; inspect the guest input before pressing Enter manually. Prefer it when accuracy matters. vmrun submits Enter automatically and is suitable only for short, harmless diagnostics; inspect the result and never assume successful injection means successful execution. The delay defaults to zero (per-character VBoxManage calls already add latency). Text must be printable ASCII; Make interprets dollar signs, so double literal dollars in TEXT assignments if needed. Screenshots require a new PNG pathname in an existing directory and do not overwrite existing captures. Do not share screenshots containing secrets. No isolation configuration changes are made. Real VM execution remains an owner acceptance gate.
