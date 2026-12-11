@@ -56,3 +56,16 @@ make vmscreenshot SCREENSHOT=/tmp/acceptance-03.png
 ```
 
 vmtype does not send Enter; inspect the guest input before pressing Enter manually. Prefer it when accuracy matters. vmrun submits Enter automatically and is suitable only for short, harmless diagnostics; inspect the result and never assume successful injection means successful execution. The delay defaults to zero (per-character VBoxManage calls already add latency). Text must be printable ASCII; Make interprets dollar signs, so double literal dollars in TEXT assignments if needed. Screenshots require a new PNG pathname in an existing directory and do not overwrite existing captures. Do not share screenshots containing secrets. No isolation configuration changes are made. Real VM execution remains an owner acceptance gate.
+
+
+### Verified boot construction (connected Ubuntu host)
+
+Prerequisites: working SSH alias openpgp-build, pointing to the dedicated builder account and VM, a previously verified host key, and an available SSH agent key. The build VM must already be running with the authenticated DVD mounted read-only. Run from the reviewed repository checkout:
+
+```bash
+make boot-deploy
+make boot-build
+make boot-export WORKSPACE=/var/tmp/openpgp-live.XXXXXX OUT="$HOME/Downloads/gpg-ceremony/openpgp-live-prototype3.iso"
+```
+
+Replace the workspace placeholder with the exact new path printed by the successful build. Deployment creates a directory identified by the SHA256 of the three-file manifest; an existing matching bundle is reused without overwriting it. A mismatched bundle is refused. The build command rechecks the current local manifest against that deployed directory, validates syntax and starts a fresh build under sudo. SSH is noninteractive for authentication; sudo still prompts in the remote terminal. If local files change, deploy again before building. Do not run concurrent deployments/builds against the same builder. Export copies the specified original ISO to a private temporary staging directory, verifies the copy against the original, compares original size and SHA256 after SCP, and creates a new output file without overwriting prior artifacts. Failed remote stages may be retained for diagnosis. The output parent must exist. These are integrity checks against the trusted builder, not release authentication. No physical media is written and no acceptance VM settings change. Real SSH, build and export execution remain owner acceptance gates.
