@@ -5,6 +5,9 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "$0")" && pwd)
 mountpoint -q /mnt/alma-dvd
 for repo in BaseOS AppStream; do test -f /mnt/alma-dvd/$repo/repodata/repomd.xml; done
+for tool in xorriso lsinitrd checkisomd5 debugfs; do
+    command -v "$tool" >/dev/null || { echo "Missing build verification tool: $tool" >&2; exit 1; }
+done
 ksvalidator -v RHEL10 "$root/live-prototype.ks"
 work=$(mktemp -d /var/tmp/openpgp-live.XXXXXX)
 echo "Build workspace: $work"
@@ -19,7 +22,34 @@ reuse=()
 if [[ $# == 1 ]]; then
     [[ -f "$1" ]] && [[ $(blkid -p -s TYPE -o value -- "$1") == ext4 ]] || { echo "Expected an ext4 filesystem image" >&2; exit 1; }
     cp --sparse=always --reflink=auto -- "$1" "$work/recovery.img"
+    # Recovery skips Kickstart %post. Never reuse a pre-correction image.
+    debugfs -R 'cat /etc/fstab' "$work/recovery.img" > "$work/recovery-fstab.txt"
+    grep -Fx 'tmpfs /tmp tmpfs mode=1777,nosuid,nodev 0 0' "$work/recovery-fstab.txt" >/dev/null || {
+        echo 'Recovery image lacks Prototype 2 tmpfs configuration; perform a fresh build' >&2
+        exit 1
+    }
     reuse=(--fs-image "$work/recovery.img")
 fi
 livemedia-creator "${reuse[@]}" --lorax-templates "$work/templates" --keep-image --make-iso --no-virt --ks "$root/live-prototype.ks" --tmp "$work" --resultdir "$work/result" --logfile "$work/build.log" --iso-only --iso-name openpgp-live-prototype.iso --project AlmaLinux --releasever 10 --volid OPENPGP_LIVE --extra-boot-args 'rd.live.ram=1'
+# Inspect the actual ISO, not the builder's installed dracut modules.
+iso="$work/result/openpgp-live-prototype.iso"
+initrd="$work/verification-initrd.img"
+xorriso -osirrox on -indev "$iso" -extract /images/pxeboot/initrd.img "$initrd"
+lsinitrd "$initrd" > "$work/initrd-inventory.txt"
+awk '$1 ~ /^-..[xs]/ && $NF == "usr/bin/checkisomd5" { found=1 } END { exit !found }' "$work/initrd-inventory.txt" || {
+    echo 'Generated initramfs lacks executable checkisomd5' >&2
+    exit 1
+}
+lsinitrd -f etc/systemd/system/checkisomd5@.service "$initrd" > "$work/media-check.service"
+grep -Fx 'ExecStart=/usr/bin/checkisomd5 --verbose %f' "$work/media-check.service" >/dev/null
+lsinitrd -f var/lib/dracut/hooks/cmdline/29-parse-livenet.sh "$initrd" > "$work/parse-livenet.sh"
+grep -Fx 'command -v get_url_handler > /dev/null || . /lib/url-lib.sh' "$work/parse-livenet.sh" >/dev/null
+if grep -Fx 'get_url_handler' "$work/parse-livenet.sh" >/dev/null; then
+    echo 'Generated initramfs still contains the defective dracut invocation' >&2
+    exit 1
+fi
+grep -E '[[:space:]]usr/lib/url-lib\.sh
+ "$work/initrd-inventory.txt" >/dev/null
+checkisomd5 --verbose "$iso"
 echo "Prototype output: $work/result"
+echo 'Static artifact checks passed; runtime acceptance and authentication remain required.'
