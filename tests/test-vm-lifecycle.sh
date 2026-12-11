@@ -54,6 +54,8 @@ printf '#!/usr/bin/env bash\nexit 0\n' > "$work/bin/sleep"
 chmod 700 "$work/bin/"*
 export PATH="$work/bin:$PATH"
 run() { make --no-print-directory "$@"; }
+raw() { bash boot/vm-lifecycle.sh "$@"; }
+rawiso() { local iso=$1 digest=$2; ISO="$iso" ISO_SHA256="$digest" raw acceptance startup; }
 reject() { if "$@" >"$work/rejected" 2>&1; then echo "Unexpected acceptance: $*" >&2; exit 1; fi; }
 run build | grep -Fq 'Usage: make build'
 run acceptance help | grep -Fq 'Usage: make acceptance'
@@ -65,37 +67,41 @@ reject run test build
 reject run build acceptance
 reject run build nonsense
 reject run suspend
-reject run build startup
-reject run build resume
+reject raw build startup
+reject raw build resume
 [[ ! -s $work/log ]]
-run build suspend
+# Check routing without invoking the real USB layer.
+run -n build startup | grep -Fq 'python3 boot/safestart-lifecycle.py build startup'
+run -n acceptance poweroff | grep -Fq 'python3 boot/safestart-lifecycle.py acceptance poweroff'
+run -n boot-acceptance ISO=x ISO_SHA256=y | grep -Fq 'python3 boot/safestart-lifecycle.py acceptance startup'
+raw build suspend
 [[ $(cat "$work/OpenPGP-Build") == saved ]]
-reject run build startup
-reject run build poweroff
-run build resume
+reject raw build startup
+reject raw build poweroff
+raw build resume
 [[ $(cat "$work/OpenPGP-Build") == running ]]
-run build poweroff
+raw build poweroff
 [[ $(cat "$work/OpenPGP-Build") == poweroff ]]
-reject run build resume
-run build startup
+reject raw build resume
+raw build startup
 [[ $(cat "$work/OpenPGP-Build") == running ]]
-FIXTURE_STUCK=yes reject run build poweroff
+FIXTURE_STUCK=yes reject raw build poweroff
 grep -Fq 'no forced action taken' "$work/rejected"
 [[ $(cat "$work/OpenPGP-Build") == running ]]
-run acceptance poweroff
+raw acceptance poweroff
 [[ $(cat "$work/OpenPGP-Acceptance") == poweroff ]]
 : > "$work/log"
-reject run acceptance startup ISO="$work/missing.iso"
-reject run acceptance startup
+reject rawiso "$work/missing.iso" ""
+reject raw acceptance startup
 [[ ! -s $work/log ]]
 printf 'experimental test ISO\n' > "$work/test.iso"
 digest=$(sha256sum < "$work/test.iso")
 digest=${digest%% *}
-reject run acceptance startup ISO="$work/test.iso" ISO_SHA256="$(printf '%064d' 0)"
+reject rawiso "$work/test.iso" "$(printf '%064d' 0)"
 [[ ! -s $work/log ]]
-run acceptance startup ISO="$work/test.iso" ISO_SHA256="$digest"
+rawiso "$work/test.iso" "$digest"
 [[ $(cat "$work/log") == $'OpenPGP-Acceptance attach\nOpenPGP-Acceptance startvm' ]]
 [[ $(cat "$work/OpenPGP-Acceptance") == running ]]
 [[ $(cat "$work/media") == "$work/test.iso" ]]
-reject run acceptance startup ISO="$work/test.iso" ISO_SHA256="$digest"
+reject rawiso "$work/test.iso" "$digest"
 echo 'Grouped VM lifecycle mock tests passed'
