@@ -71,3 +71,8 @@ The original DVD and builder RPMs remain unchanged. Version-scoped backport is a
 ## Development command prerequisites
 
 GNU Make, Bash, Git, GnuPG (gpg, gpgv, gpgconf), coreutils and util-linux on the connected development workstation. Tests require temporary writable storage and use disposable keys. GitHub CLI (gh) and authenticated release-write access are required only for explicitly publishing signed toolkit releases; not for test, release construction, or deployment preparation. Make targets are not offline ceremony commands. Actual GitHub publication acceptance is pending.
+
+
+## Prototype 3 acceptance checker
+
+Existing runtime packages supply Bash, coreutils (stat), grep, awk, util-linux (findmnt, losetup, lsblk, swapon), iproute, systemd (journalctl), procps-ng (free), rpm and the seven required maintenance RPMs. Their commands were exercised manually in Prototype 2 except automated aggregation and exact checker invocation. No new network installation is intended. Verify the complete inventory in the next live build. The build wrapper uses cat, printf, chmod, cmp and ksvalidator to embed/validate the checker and debugfs to check a recovered image; recovery checker gate pending VM exercise.
