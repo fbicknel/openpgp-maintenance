@@ -1,2 +1,42 @@
 # openpgp-maintenance
 Secure, reproducible offline OpenPGP key lifecycle management and maintenance toolkit.
+
+
+## Development commands
+
+Run from the reviewed repository checkout on the trusted connected workstation, as an ordinary user. GNU Make, Bash, Git, GnuPG and the existing coreutils/util-linux prerequisites are required. The default target is help.
+
+| Command | Operation |
+|---|---|
+| make test | Run all shell test suites; stop on first failure |
+| make testduration | Same tests, with elapsed/user/system time for each suite |
+| make release | Test, require clean checkout, create a new signed toolkit directory |
+| make deployment | Test, require clean checkout, generate the local toolkit, verification scripts and printable trust record |
+| make publish | Test, verify a previously signed toolkit and tag, then explicitly publish to GitHub |
+
+Tests use disposable GnuPG homes and keys, a temporary Git repository, local remote and mock GitHub CLI for publication. They do not require root, a production key, a physical device, or GitHub credentials. Boot image and ceremony acceptance remain separate manual/VM gates.
+
+### Release and deployment (not publication)
+
+Choose an approved version and exact operational signing subkey fingerprint; no default signing identity, version or destination is supplied. Example shell variables below must be set to independently reviewed values. Use a fresh directory beneath the ignored local/ directory (create its parent first) or outside the checkout.
+
+```bash
+mkdir -p local
+make release VERSION="$version" OUT="local/toolkit-$version" SIGNER_FPR="$signer"
+make deployment VERSION="$version" OUT="local/deployment-$version" \
+    PRIMARY_FPR="$primary" SIGNER_FPR="$signer"
+```
+
+These are alternative ways to produce a toolkit; deployment also creates verification materials and its own signed toolkit. Do not publish the deployment directory. Print and independently retain the trust record as described in docs/BOOTSTRAP.md. Review the source, run acceptance gates and approve the release before publication.
+
+### Publish an approved toolkit to GitHub
+
+Publication is separate from signing and deployment. It requires an existing annotated OpenPGP-signed tag vVERSION pointing at HEAD, signed by the same exact signing subkey as the toolkit, and pushed to GitHub. Review the commit and tag before creating/pushing them; neither operation is automatic. The GitHub CLI (gh) must be installed and authenticated with appropriate repository release permissions. The remote tag object must match the locally verified tag.
+
+```bash
+make publish VERSION="$version" OUT="$toolkit_dir" KEYRING="$keyring" \
+    MANIFEST_SHA="$manifest_sha" KEYRING_SHA="$keyring_sha" \
+    SIGNER_FPR="$signer" CONFIRM=YES
+```
+
+Supply the two SHA256 digests and signer from an independently retained trusted record, not from downloaded release files. KEYRING identifies the independently authenticated public verification keyring. The command authenticates the manifest and payload, compares payload scripts with tagged source, and publishes only VERSION, maintain.sh, mount-public.sh, SHA256SUMS and SHA256SUMS.asc. It does not publish ceremony scripts, keyrings, trust records, USB images or backups; does not create or push tags; and does not replace an existing GitHub release. Never treat GitHub publication as physical boot qualification or independent authentication of a downloaded trust record. A real GitHub publication is an owner-controlled action; local tests mock it.
