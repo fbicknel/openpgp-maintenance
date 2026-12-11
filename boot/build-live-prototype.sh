@@ -48,8 +48,7 @@ if grep -Fx 'get_url_handler' "$work/parse-livenet.sh" >/dev/null; then
     echo 'Generated initramfs still contains the defective dracut invocation' >&2
     exit 1
 fi
-grep -E '[[:space:]]usr/lib/url-lib\.sh
- "$work/initrd-inventory.txt" >/dev/null
+grep -E '[[:space:]]usr/lib/url-lib\.sh$' "$work/initrd-inventory.txt" >/dev/null
 checkisomd5 --verbose "$iso"
 echo "Prototype output: $work/result"
 echo 'Static artifact checks passed; runtime acceptance and authentication remain required.'
