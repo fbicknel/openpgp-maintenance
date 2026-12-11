@@ -66,3 +66,8 @@ Installation: `sudo dnf install -y lorax lorax-lmc-novirt pykickstart xorriso`. 
 | Build VM and live filesystem | awk, grep, sed, coreutils | Guarded local patch and artifact checks | Required; new checks pending build |
 
 The original DVD and builder RPMs remain unchanged. Version-scoped backport is a local build input, not a vendor package update. Reassess against future authenticated OS releases; do not silently carry the patch forward. Dedicated /tmp tmpfs configuration is required and must be verified at runtime.
+
+
+## Development command prerequisites
+
+GNU Make, Bash, Git, GnuPG (gpg, gpgv, gpgconf), coreutils and util-linux on the connected development workstation. Tests require temporary writable storage and use disposable keys. GitHub CLI (gh) and authenticated release-write access are required only for explicitly publishing signed toolkit releases; not for test, release construction, or deployment preparation. Make targets are not offline ceremony commands. Actual GitHub publication acceptance is pending.
