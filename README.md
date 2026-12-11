@@ -8,11 +8,13 @@ Run from the reviewed repository checkout on the trusted connected workstation, 
 
 | Command | Operation |
 |---|---|
-| make test | Run all shell test suites; stop on first failure |
-| make testduration | Same tests, with elapsed/user/system time for each suite |
+| make test | Run all shell test suites and summarize every result |
+| make testduration | Same tests, with elapsed/user/system time per suite and total elapsed time |
 | make release | Test, require clean checkout, create a new signed toolkit directory |
 | make deployment | Test, require clean checkout, generate the local toolkit, verification scripts and printable trust record |
 | make publish | Test, verify a previously signed toolkit and tag, then explicitly publish to GitHub |
+
+Both test targets execute every listed suite even after a failure, print PASS/FAIL and failing exit codes, and return nonzero if any suite fails. Each individual shell suite still controls its own assertions and may stop at its first internal failure. CI, release, deployment and publication retain their failure gates. An empty suite list is an error.
 
 Tests use disposable GnuPG homes and keys, a temporary Git repository, local remote and mock GitHub CLI for publication. They do not require root, a production key, a physical device, or GitHub credentials. Boot image and ceremony acceptance remain separate manual/VM gates.
 
