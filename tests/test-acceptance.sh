@@ -30,7 +30,10 @@ findmnt() {
         *) return 1;;
     esac
 }
-losetup() { echo "$fixture_backdev"; }
+losetup() {
+    [[ $* == '-l -n --raw -O BACK-MAJ:MIN /dev/loop0' ]] || return 1
+    printf '%s\n' "$fixture_backdev"
+}
 lsblk() {
     case "$*" in
         '-dn -o RO /dev/loop0') echo 1;;
@@ -43,7 +46,48 @@ ip() { if [[ $1 == -o ]]; then echo "$fixture_links"; else echo "$fixture_routes
 swapon() { printf '%s' "$fixture_swaps"; }
 root_overlay
 overlay_backing
-fixture_backdev=8:1; reject overlay_backing; fixture_backdev=0:27
+fixture_backdev='      0:27 '; overlay_backing
+fixture_backdev=
+fixture_upper_type=ext4; reject overlay_backing; fixture_upper_type=tmpfs
+tmp_check
+fixture_tmp_mode='755 0:0'; reject tmp_check; fixture_tmp_mode='1777 0:0'
+fixture_tmp_opts=rw,nodev; reject tmp_check; fixture_tmp_opts=rw,nosuid,nodev
+storage_check
+fixture_rows=$'loop 1\nrom 0\ndisk 0'; reject storage_check
+fixture_rows='loop 0'; reject storage_check
+interfaces_check
+fixture_links=$'1: lo: <LOOPBACK,UP>\n2: eth0: <DOWN>'; reject interfaces_check
+routes_check -4
+fixture_routes='default dev lo'; reject routes_check -4
+fixture_routes='local ::1 dev lo nexthop dev eth0'; reject routes_check -6
+fixture_routes='local ::1 dev lo'; routes_check -6
+swap_check
+fixture_swaps='/dev/sda2'; reject swap_check
+echo 'Acceptance checker fixtures passed'
+\t0:27\t'; overlay_backing
+fixture_backdev=' 8:1 '; reject overlay_backing
+fixture_backdev='0: 27'; reject overlay_backing
+fixture_backdev='0:27 0:25'; reject overlay_backing
+fixture_backdev=
+fixture_upper_type=ext4; reject overlay_backing; fixture_upper_type=tmpfs
+tmp_check
+fixture_tmp_mode='755 0:0'; reject tmp_check; fixture_tmp_mode='1777 0:0'
+fixture_tmp_opts=rw,nodev; reject tmp_check; fixture_tmp_opts=rw,nosuid,nodev
+storage_check
+fixture_rows=$'loop 1\nrom 0\ndisk 0'; reject storage_check
+fixture_rows='loop 0'; reject storage_check
+interfaces_check
+fixture_links=$'1: lo: <LOOPBACK,UP>\n2: eth0: <DOWN>'; reject interfaces_check
+routes_check -4
+fixture_routes='default dev lo'; reject routes_check -4
+fixture_routes='local ::1 dev lo nexthop dev eth0'; reject routes_check -6
+fixture_routes='local ::1 dev lo'; routes_check -6
+swap_check
+fixture_swaps='/dev/sda2'; reject swap_check
+echo 'Acceptance checker fixtures passed'
+0:27\n0:25'; reject overlay_backing
+fixture_backdev=''; reject overlay_backing
+fixture_backdev=0:27
 fixture_upper_type=ext4; reject overlay_backing; fixture_upper_type=tmpfs
 tmp_check
 fixture_tmp_mode='755 0:0'; reject tmp_check; fixture_tmp_mode='1777 0:0'
