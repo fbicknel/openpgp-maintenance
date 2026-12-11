@@ -64,13 +64,16 @@ build() {
         sudo bash build-live-prototype.sh" "$target" "$manifest"
 }
 export_iso() {
-    local workspace=$1 out=$2 stage tmp parent digest size actual
+    local workspace=$1 out=$2 stage tmp parent digest size actual cleanup
     [[ $workspace =~ ^/var/tmp/openpgp-live\.[A-Za-z0-9]{6}$ ]] || die 'Specify exact /var/tmp/openpgp-live.XXXXXX workspace'
     [[ -n $out && $out == *.iso && ! -e $out && ! -L $out ]] || die 'Specify a new ISO output pathname'
     parent=$(dirname -- "$out")
     [[ -d $parent ]] || die 'Output parent directory must exist'
+    parent=$(cd -- "$parent" && pwd)
+    out="$parent/$(basename -- "$out")"
     tmp=$(mktemp -d -- "$parent/.openpgp-export.XXXXXX")
-    trap 'rm -rf -- "$tmp"' EXIT
+    printf -v cleanup 'rm -rf -- %q' "$tmp"
+    trap "$cleanup" EXIT
     # Keep the original ISO root-owned. The export copy is written as builder.
     stage=$(remote no 'mktemp -d openpgp-export.XXXXXX')
     [[ $stage =~ ^openpgp-export\.[A-Za-z0-9]{6}$ ]] || die 'Invalid remote export path'
