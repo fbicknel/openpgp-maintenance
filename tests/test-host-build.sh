@@ -90,6 +90,9 @@ cmp "$FIXTURE_ISO" "$out"
 reject bash "$runner" export "$workspace" "$out"
 cmp "$FIXTURE_ISO" "$out"
 reject bash "$runner" export '/var/tmp/other' "$work/output/bad.iso"
+reject bash "$runner" export '/var/tmp/openpgp-live.XXXXXX' "$work/output/placeholder.iso"
+grep -Fq 'Replace the example workspace' "$work/rejected"
+[[ ! -e $work/output/placeholder.iso ]]
 FIXTURE_CORRUPT=yes reject bash "$runner" export "$workspace" "$work/output/corrupt.iso"
 [[ ! -e $work/output/corrupt.iso ]]
 grep -Fq 'checksum did NOT match' "$work/rejected" || grep -Fq 'FAILED' "$work/rejected"
