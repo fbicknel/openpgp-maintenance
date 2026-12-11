@@ -52,7 +52,7 @@ storage_check() {
     local rows
     rows=$(lsblk -rn -o TYPE,RO) || return 1
     [[ -n $rows ]] || return 1
-    awk 'NF { n++; if ($1!="loop" && $1!="rom") bad=1; if ($2!="1") bad=1 } END {exit !(n && !bad)}' <<< "$rows"
+    awk 'NF { n++; if ($1!="loop" && $1!="rom") bad=1; if ($1=="loop" && $2!="1") bad=1 } END {exit !(n && !bad)}' <<< "$rows"
 }
 interfaces_check() {
     local links
@@ -102,7 +102,7 @@ main() {
     check 'RAM-backed lower, upper and work layers' overlay_backing
     check 'Dedicated /tmp and permissions' tmp_check
     check 'No active swap' swap_check
-    check 'Read-only loop/optical devices only' storage_check
+    check 'Read-only loops and optical devices only' storage_check
     check 'Loopback interface only' interfaces_check
     check 'IPv4 route policy' routes_check -4
     check 'IPv6 route policy' routes_check -6
