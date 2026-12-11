@@ -29,8 +29,11 @@ overlay_backing() {
     loop=$(findmnt -n -o SOURCE -M "$lower") || return 1
     [[ $loop =~ ^/dev/loop[0-9]+$ ]] || return 1
     [[ $(lsblk -dn -o RO "$loop") == 1 ]] || return 1
-    dev=$(losetup -l -n -O BACK-MAJ:MIN "$loop") || return 1
-    [[ $dev =~ ^[0-9]+:[0-9]+$ ]] || return 1
+    # losetup's default table output pads BACK-MAJ:MIN (observed on AlmaLinux).
+    dev=$(losetup -l -n --raw -O BACK-MAJ:MIN "$loop") || return 1
+    # Allow horizontal padding only around exactly one device number.
+    [[ $dev =~ ^[[:blank:]]*([0-9]+:[0-9]+)[[:blank:]]*$ ]] || return 1
+    dev=${BASH_REMATCH[1]}
     mounts=$(findmnt -rn -t tmpfs,ramfs -o MAJ:MIN) || return 1
     grep -Fxq "$dev" <<< "$mounts" || return 1
     ram_path "$upper" && ram_path "$work"
