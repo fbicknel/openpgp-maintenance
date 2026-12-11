@@ -1,11 +1,11 @@
 # Common development operations. Default target has no side effects.
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
-TESTS := tests/test-bootstrap.sh tests/test-media.sh tests/test-release.sh tests/test-crypto.sh tests/test-publish.sh tests/test-runner.sh tests/test-acceptance.sh tests/test-vm-console.sh
+TESTS := tests/test-bootstrap.sh tests/test-media.sh tests/test-release.sh tests/test-crypto.sh tests/test-publish.sh tests/test-runner.sh tests/test-acceptance.sh tests/test-vm-console.sh tests/test-host-build.sh
 VM_DELAY ?= 0
-export TEXT VM_DELAY SCREENSHOT
+export TEXT VM_DELAY SCREENSHOT WORKSPACE
 export VERSION OUT SIGNER_FPR PRIMARY_FPR KEYRING MANIFEST_SHA KEYRING_SHA CONFIRM
-.PHONY: help test testduration release deployment publish vmtype vmrun vmscreenshot
+.PHONY: help test testduration release deployment publish vmtype vmrun vmscreenshot boot-deploy boot-build boot-export
 help:
 	@printf '%s\n' \
 	  'make test          Run all shell test suites; summarize failures' \
@@ -15,7 +15,10 @@ help:
 	  'make publish      Publish signed toolkit to GitHub (see README)' \
 	  'make vmtype       Inject TEXT into acceptance VM, without Enter' \
 	  'make vmrun        Inject TEXT and press Enter (experimental)' \
-	  'make vmscreenshot Capture acceptance VM to new SCREENSHOT path'
+	  'make vmscreenshot Capture acceptance VM to new SCREENSHOT path' \
+	  'make boot-deploy   Deploy and verify current build inputs via SSH' \
+	  'make boot-build    Verify deployed inputs and start fresh build' \
+	  'make boot-export   Verify and export ISO (WORKSPACE OUT)'
 
 test:
 	@bash tests/run-suites.sh $(TESTS)
@@ -44,3 +47,12 @@ vmrun:
 
 vmscreenshot:
 	@bash boot/vm-console.sh screenshot "$$SCREENSHOT"
+
+boot-deploy:
+	@bash boot/host-build.sh deploy
+
+boot-build:
+	@bash boot/host-build.sh build
+
+boot-export:
+	@bash boot/host-build.sh export "$$WORKSPACE" "$$OUT"
