@@ -1,11 +1,11 @@
 # Common development operations. Default target has no side effects.
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
-TESTS := tests/test-bootstrap.sh tests/test-media.sh tests/test-release.sh tests/test-crypto.sh tests/test-publish.sh tests/test-runner.sh tests/test-acceptance.sh tests/test-vm-console.sh tests/test-host-build.sh
+TESTS := tests/test-bootstrap.sh tests/test-media.sh tests/test-release.sh tests/test-crypto.sh tests/test-publish.sh tests/test-runner.sh tests/test-acceptance.sh tests/test-vm-console.sh tests/test-host-build.sh tests/test-start-acceptance.sh
 VM_DELAY ?= 0
-export TEXT VM_DELAY SCREENSHOT WORKSPACE
+export TEXT VM_DELAY SCREENSHOT WORKSPACE ISO ISO_SHA256
 export VERSION OUT SIGNER_FPR PRIMARY_FPR KEYRING MANIFEST_SHA KEYRING_SHA CONFIRM
-.PHONY: help test testduration release deployment publish vmtype vmrun vmscreenshot boot-deploy boot-build boot-export
+.PHONY: help test testduration release deployment publish vmtype vmrun vmscreenshot boot-deploy boot-build boot-export boot-acceptance
 help:
 	@printf '%s\n' \
 	  'make test          Run all shell test suites; summarize failures' \
@@ -18,7 +18,8 @@ help:
 	  'make vmscreenshot Capture acceptance VM to new SCREENSHOT path' \
 	  'make boot-deploy   Deploy and verify current build inputs via SSH' \
 	  'make boot-build    Verify deployed inputs and start fresh build' \
-	  'make boot-export   Verify and export ISO (WORKSPACE OUT)'
+	  'make boot-export   Verify and export ISO (WORKSPACE OUT)' \
+	  'make boot-acceptance Verify ISO and cold-start acceptance VM (ISO ISO_SHA256)'
 
 test:
 	@bash tests/run-suites.sh $(TESTS)
@@ -56,3 +57,6 @@ boot-build:
 
 boot-export:
 	@bash boot/host-build.sh export "$$WORKSPACE" "$$OUT"
+
+boot-acceptance:
+	@bash boot/start-acceptance-vm.sh "$$ISO" "$$ISO_SHA256"
