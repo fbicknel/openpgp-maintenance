@@ -12,6 +12,8 @@ import re
 import stat
 import subprocess
 import sys
+import time
+import xml.etree.ElementTree as ET
 
 MACHINES = {
     "build": ("OpenPGP-Build", "b64db276-5a44-470b-abf1-9f688f5154e9"),
@@ -77,6 +79,111 @@ def disk_fields(output):
                  for l in output.splitlines()) if ": " in line)
 
 
+def xml_dependencies(cfg, root, group, uuid, state, slots, paths):
+    # VirtualBox uses a default XML namespace; strip it for the observed schema.
+    raw = cfg.read_bytes()
+    require(b"<!DOCTYPE" not in raw and b"<!ENTITY" not in raw, "Unexpected XML declaration")
+    document = ET.fromstring(raw)
+    for node in document.iter():
+        node.tag = node.tag.rsplit("}", 1)[-1]
+    machines = document.findall("Machine")
+    require(len(machines) == 1, "Expected one XML Machine")
+    machine = machines[0]
+    require(machine.get("uuid") == "{" + uuid + "}" and machine.get("name") == MACHINES[group][0],
+            "XML machine identity changed")
+    require(machine.get("snapshotFolder") == "Snapshots", "XML snapshot folder changed")
+
+    def path_of(value):
+        require(bool(value), "Missing XML dependency path")
+        p = Path(value)
+        if not p.is_absolute():
+            p = root / p
+        regular(p)
+        return p
+
+    snapshots = list(machine.iter("Snapshot"))
+    expected_snapshots = ["{" + SNAP_UUID + "}"] if group == "build" else []
+    require([node.get("uuid") for node in snapshots] == expected_snapshots,
+            "XML snapshot inventory changed")
+    require(machine.get("currentSnapshot") == (expected_snapshots[0] if expected_snapshots else None),
+            "XML current snapshot changed")
+    state_file = machine.get("stateFile")
+    if state == "saved":
+        require(group == "build" and bool(state_file), "Missing XML saved-state reference")
+    elif state == "poweroff":
+        require(state_file is None, "Powered-off VM has XML saved-state reference")
+    for node in [machine, *snapshots]:
+        if node.get("stateFile") is not None:
+            p = path_of(node.get("stateFile"))
+            require(p.parent == root / "Snapshots" and p.suffix == ".sav" and p in paths,
+                    "Unexpected XML saved-state path")
+    for node in machine.iter("NVRAM"):
+        p = path_of(node.get("path"))
+        require(p in paths and p.suffix == ".nvram", "Unexpected XML NVRAM path")
+    for snap in snapshots:
+        require(len(list(snap.iter("NVRAM"))) == 1, "Missing snapshot XML NVRAM reference")
+
+    registry = machine.find("MediaRegistry")
+    require(registry is not None, "Missing XML media registry")
+    disks = {}
+    for disk in registry.iter("HardDisk"):
+        ident = disk.get("uuid")
+        require(ident and ident not in disks, "Duplicate or missing XML disk UUID")
+        disks[ident] = path_of(disk.get("location"))
+    expected_disks = ({
+        "{" + BASE_UUID + "}": root / "build.vdi",
+        "{" + DIFF_UUID + "}": root / "Snapshots" / ("{" + DIFF_UUID + "}.vdi"),
+    } if group == "build" else {})
+    require(disks == expected_disks, "XML disk registry changed")
+    if group == "build":
+        base = registry.find("HardDisks/HardDisk")
+        require(base is not None and base.get("uuid") == "{" + BASE_UUID + "}"
+                and [n.get("uuid") for n in base.findall("HardDisk")] == ["{" + DIFF_UUID + "}"],
+                "XML disk parent chain changed")
+    optical = {}
+    for image in registry.findall("DVDImages/Image"):
+        ident = image.get("uuid")
+        require(ident and ident not in optical and ident not in disks, "Duplicate XML medium UUID")
+        optical[ident] = image.get("location")
+
+    # Only attached media are execution dependencies. Unattached historical ISOs
+    # remain listed in the hashed configuration, but their contents are not read.
+    def attached(node):
+        controllers = node.findall("Hardware/StorageControllers/StorageController")
+        require(len(controllers) == 1 and controllers[0].get("name") == "SATA",
+                "Unexpected XML storage controller")
+        result = {}
+        seen = set()
+        for device in controllers[0].findall("AttachedDevice"):
+            kind = device.get("type")
+            require(kind in ("HardDisk", "DVD"), "Unexpected XML attachment type")
+            port, unit = device.get("port"), device.get("device")
+            require(port is not None and unit is not None and port.isdecimal() and unit.isdecimal(),
+                    "Invalid XML attachment slot")
+            key = "SATA-" + port + "-" + unit
+            require(key not in seen, "Duplicate XML attachment slot")
+            seen.add(key)
+            images = device.findall("Image")
+            require(len(images) <= 1 and (images or kind == "DVD"), "Invalid XML medium reference")
+            if not images:
+                continue
+            ident = images[0].get("uuid")
+            if kind == "HardDisk":
+                require(ident in disks, "Unknown XML hard disk")
+                p = disks[ident]
+            else:
+                require(ident in optical, "Unknown XML DVD")
+                p = path_of(optical[ident])
+            require(p in paths, "Unprotected XML attachment: " + str(p))
+            result[key] = str(p)
+        return result
+
+    require(attached(machine) == slots, "XML and live attachment inventory disagree")
+    if group == "build":
+        require(attached(snapshots[0]) == {"SATA-0-0": str(root / "build.vdi")},
+                "Historical snapshot attachments changed")
+
+
 def collect(group, home):
     name, uuid = MACHINES[group]
     root = home / "VirtualBox VMs" / name
@@ -124,6 +231,7 @@ def collect(group, home):
     if state == "saved":
         require(group == "build" and any(p.suffix == ".sav" for p in paths),
                 "Saved VM without saved-state file")
+    xml_dependencies(cfg, root, group, uuid, state, slots, paths)
     return {"name": name, "uuid": uuid, "state": state, "slots": slots,
             "files": sorted(paths)}
 
@@ -132,23 +240,43 @@ def stamp(info):
     return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
 
 
-def digest(path, expected):
+def digest(path, expected, progress=False):
     h = hashlib.sha256()
     with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as source:
         before = os.fstat(source.fileno())
         require(stat.S_ISREG(before.st_mode) and stamp(before) == expected, "File changed: " + str(path))
+        done = 0
+        last_report = time.monotonic()
         for block in iter(lambda: source.read(8 * 1024 * 1024), b""):
             h.update(block)
+            done += len(block)
+            now = time.monotonic()
+            if progress and now - last_report >= 3:
+                print(f"    {100 * done / before.st_size:5.1f}% ({done:,}/{before.st_size:,} bytes)",
+                      file=sys.stderr, flush=True)
+                last_report = now
+        require(done == before.st_size, "File size changed while hashing")
         require(stamp(os.fstat(source.fileno())) == expected, "File changed while hashing: " + str(path))
     return h.hexdigest()
 
 
-def manifest(group, home):
+def manifest(group, home, progress=False):
     first = collect(group, home)
     require(first["state"] in ("poweroff", "saved"), "VM must be powered off or saved before hashing")
     stamps = {p: stamp(regular(p)) for p in first["files"]}
-    records = [{"path": str(p), "size": stamps[p][2], "sha256": digest(p, stamps[p])}
-               for p in first["files"]]
+    records = []
+    count = len(first["files"])
+    for index, p in enumerate(first["files"], 1):
+        started = time.monotonic()
+        if progress:
+            print(f"[{index}/{count}] Hashing {p} ({stamps[p][2]:,} bytes)",
+                  file=sys.stderr, flush=True)
+        value = digest(p, stamps[p], progress)
+        records.append({"path": str(p), "size": stamps[p][2], "sha256": value})
+        if progress:
+            print(f"    Done ({time.monotonic() - started:.2f} s)", file=sys.stderr, flush=True)
+    if progress:
+        print("Rechecking VM inventory and file metadata...", file=sys.stderr, flush=True)
     require(first == collect(group, home), "VM inventory or state changed while hashing")
     require(all(stamp(regular(p)) == s for p, s in stamps.items()), "File changed while hashing")
     return {"format": 1, "name": first["name"], "uuid": first["uuid"],
@@ -166,9 +294,9 @@ def main():
             result = collect(args.machine, home)
             result["files"] = [str(p) for p in result["files"]]
         else:
-            result = manifest(args.machine, home)
+            result = manifest(args.machine, home, progress=True)
         print(json.dumps(result, indent=2, sort_keys=True))
-    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+    except (OSError, ValueError, ET.ParseError, subprocess.CalledProcessError) as exc:
         print("FAIL: " + str(exc), file=sys.stderr)
         return 1
     return 0
