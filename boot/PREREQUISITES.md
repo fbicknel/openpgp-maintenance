@@ -88,3 +88,6 @@ The acceptance cold-boot wrapper requires existing VirtualBox CLI and known expe
 
 
 Grouped lifecycle commands require GNU Make (MAKECMDGOALS), Bash, VirtualBox CLI (showvminfo, controlvm acpipowerbutton/savestate, startvm), and coreutils sleep. ACPI shutdown depends on the guest responding to the virtual power button. The previously qualified acceptance startup wrapper remains responsible for verified ISO attachment. Actual state transitions and graceful shutdown behavior require real VM acceptance; mock tests exercise parsing and guards without requiring VirtualBox.
+
+
+SafeStart VMSEAL mount checks require host Python 3, util-linux lsblk/findmnt (JSON output including mountpoints, major/minor and filesystem root) and UDisks2 udisksctl with existing local authorization. No root fallback or formatting. Device UUID/label/USB transport and actual mount options are checked; real mount behavior must be qualified on Ubuntu before enrollment. Mock fixture requires no physical USB.
