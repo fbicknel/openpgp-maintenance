@@ -65,7 +65,8 @@ build() {
 }
 export_iso() {
     local workspace=$1 out=$2 stage tmp parent digest size actual cleanup
-    [[ $workspace =~ ^/var/tmp/openpgp-live\.[A-Za-z0-9]{6}$ ]] || die 'Specify exact /var/tmp/openpgp-live.XXXXXX workspace'
+    [[ $workspace != /var/tmp/openpgp-live.XXXXXX ]] || die 'Replace the example workspace with the actual path printed by boot-build'
+    [[ $workspace =~ ^/var/tmp/openpgp-live\.[A-Za-z0-9]{6}$ ]] || die 'Specify the exact workspace printed by boot-build'
     [[ -n $out && $out == *.iso && ! -e $out && ! -L $out ]] || die 'Specify a new ISO output pathname'
     parent=$(dirname -- "$out")
     [[ -d $parent ]] || die 'Output parent directory must exist'
