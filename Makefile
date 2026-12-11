@@ -20,12 +20,12 @@ testduration:
 
 release: test
 	@test -n "$$VERSION" && test -n "$$OUT" && test -n "$$SIGNER_FPR" || { echo 'Required: VERSION OUT SIGNER_FPR' >&2; exit 1; }
-	@test -z "$$(git status --porcelain)" || { echo 'Release requires a clean checkout' >&2; exit 1; }
+	@dirty=$(git status --porcelain) && test -z "$dirty" || { echo 'Release requires a clean checkout' >&2; exit 1; }
 	bash release-build.sh "$$VERSION" "$$OUT" "$$SIGNER_FPR"
 
 deployment: test
 	@test -n "$$VERSION" && test -n "$$OUT" && test -n "$$PRIMARY_FPR" && test -n "$$SIGNER_FPR" || { echo 'Required: VERSION OUT PRIMARY_FPR SIGNER_FPR' >&2; exit 1; }
-	@test -z "$$(git status --porcelain)" || { echo 'Deployment requires a clean checkout' >&2; exit 1; }
+	@dirty=$(git status --porcelain) && test -z "$dirty" || { echo 'Deployment requires a clean checkout' >&2; exit 1; }
 	bash prepare-deployment.sh "$$VERSION" "$$OUT" "$$PRIMARY_FPR" "$$SIGNER_FPR"
 
 publish: test
