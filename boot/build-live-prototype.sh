@@ -74,3 +74,6 @@ grep -E '[[:space:]]usr/lib/url-lib\.sh$' "$work/initrd-inventory.txt" >/dev/nul
 checkisomd5 --verbose "$iso"
 echo "Prototype output: $work/result"
 echo 'Static artifact checks passed; runtime acceptance and authentication remain required.'
+# This is a host command, printed only after static verification succeeds.
+printf '\nOn the Ubuntu host, from the repository directory:\n'
+printf 'make boot-export WORKSPACE=%s OUT="$HOME/Downloads/gpg-ceremony/openpgp-live-%s.iso"\n' "$work" "${work##*.}"
