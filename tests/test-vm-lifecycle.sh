@@ -35,7 +35,12 @@ case "$1" in
             *) exit 1;;
         esac;;
     startvm)
-        [[ $3 == --type && $4 == gui ]]
+        [[ $3 == --type ]]
+        if [[ $vm == OpenPGP-Build ]]; then
+            [[ $4 == headless ]]
+        else
+            [[ $4 == gui ]]
+        fi
         printf '%s startvm\n' "$vm" >> "$FIXTURE_DIR/log"
         printf 'running\n' > "$file";;
     storageattach)

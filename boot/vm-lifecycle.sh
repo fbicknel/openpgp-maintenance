@@ -63,7 +63,7 @@ case "$action" in
         wait_state saved;;
     resume)
         require_state saved
-        VBoxManage startvm "$vm" --type gui
+        VBoxManage startvm "$vm" --type headless
         wait_state running;;
     startup)
         require_state poweroff
@@ -79,7 +79,7 @@ case "$action" in
             fi
             bash "$root/start-acceptance-vm.sh" "$iso" "$digest"
         else
-            VBoxManage startvm "$vm" --type gui
+            VBoxManage startvm "$vm" --type headless
         fi
         wait_state running;;
 esac
