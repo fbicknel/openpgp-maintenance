@@ -50,3 +50,19 @@ DNF preview: 284 additional packages, 173 M download, 700 M installed size, no u
 Installed from AppStream: lorax and lorax-lmc-novirt 40.5.19-1.el10.alma.1.x86_64_v2; pykickstart 3.52.13-1.el10.alma.1.noarch; xorriso 1.5.6-6.el10.x86_64_v2. Lorax provides livemedia-creator; novirt enables non-virtualized construction; pykickstart validates Kickstart; xorriso manipulates ISO images.
 
 Installation: `sudo dnf install -y lorax lorax-lmc-novirt pykickstart xorriso`. Preview: 284 packages, 173 M download, 700 M installed, no upgrades reported. Actual RPM count 704 versus baseline 419; discrepancy of one unverified. Installed versions confirmed with rpm -q. Sorted inventory saved in ~/build-baseline/rpm-toolchain.txt. Cold snapshot Pristine-10.3 taken before installation. Versions are observed baselines, not minimum constraints. Functional image construction pending. Non-virtualized build provisionally selected to avoid nested virtualization.
+
+
+## Prototype 2 additions and observed dependencies
+
+| Environment | Package / tool | Purpose | Status |
+|---|---|---|---|
+| Live filesystem | isomd5sum 1.2.5-3.el10.x86_64_v2 | Provides /usr/bin/checkisomd5 for initramfs media check | DVD and builder ownership confirmed; live image inclusion pending build |
+| Live filesystem | dracut-live 107-11.el10.x86_64_v2 | Live boot hooks; local version-scoped backport required | DVD payload inspected; correction pending build |
+| Build VM | isomd5sum / checkisomd5 | Independent embedded ISO checksum test | Exercised on Prototype 1 |
+| Build VM | dracut / lsinitrd | Inspect actual generated initramfs | Exercised on Prototype 1 |
+| Build VM | xorriso | Extract initramfs from ISO | Exercised on Prototype 1 |
+| Build VM | e2fsprogs / debugfs | Read recovery image fstab without mounting | Required by Prototype 2 wrapper; execution pending |
+| Build VM | rpm, rpm2cpio, cpio | Diagnose authenticated DVD package payloads | Exercised |
+| Build VM and live filesystem | awk, grep, sed, coreutils | Guarded local patch and artifact checks | Required; new checks pending build |
+
+The original DVD and builder RPMs remain unchanged. Version-scoped backport is a local build input, not a vendor package update. Reassess against future authenticated OS releases; do not silently carry the patch forward. Dedicated /tmp tmpfs configuration is required and must be verified at runtime.
