@@ -1,7 +1,7 @@
 # Common development operations. Default target has no side effects.
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
-TESTS := tests/test-bootstrap.sh tests/test-media.sh tests/test-release.sh tests/test-crypto.sh tests/test-publish.sh tests/test-runner.sh
+TESTS := tests/test-bootstrap.sh tests/test-media.sh tests/test-release.sh tests/test-crypto.sh tests/test-publish.sh tests/test-runner.sh tests/test-acceptance.sh
 export VERSION OUT SIGNER_FPR PRIMARY_FPR KEYRING MANIFEST_SHA KEYRING_SHA CONFIRM
 .PHONY: help test testduration release deployment publish
 help:

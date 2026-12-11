@@ -11,6 +11,21 @@ done
 ksvalidator -v RHEL10 "$root/live-prototype.ks"
 work=$(mktemp -d /var/tmp/openpgp-live.XXXXXX)
 echo "Build workspace: $work"
+# Embed a reviewed copy in the generated Kickstart without network or shared media.
+checker="$root/acceptance-check.sh"
+bash -n "$checker"
+cp -- "$root/live-prototype.ks" "$work/live-prototype.ks"
+{
+    printf '\n%%post --erroronfail\nset -eu\n'
+    printf 'mkdir -p /usr/local/bin\n'
+    printf "cat > /usr/local/bin/acceptance-check <<'ACCEPTANCE_CHECK_EOF'\n"
+    cat "$checker"
+    printf '\nACCEPTANCE_CHECK_EOF\n'
+    printf 'chmod 0755 /usr/local/bin/acceptance-check\n'
+    printf 'bash -n /usr/local/bin/acceptance-check\n'
+    printf '%%end\n'
+} >> "$work/live-prototype.ks"
+ksvalidator -v RHEL10 "$work/live-prototype.ks"
 [[ $# -le 1 ]] || { echo "Usage: $0 [existing-ext4-image]" >&2; exit 1; }
 source_templates=/usr/share/lorax/templates.d/80-rhel
 cp -a -- "$source_templates" "$work/templates"
@@ -28,9 +43,16 @@ if [[ $# == 1 ]]; then
         echo 'Recovery image lacks Prototype 2 tmpfs configuration; perform a fresh build' >&2
         exit 1
     }
+    debugfs -R "dump /usr/local/bin/acceptance-check $work/recovery-checker" "$work/recovery.img"
+    # Generated script includes one additional newline after the source.
+    { cat "$checker"; printf '\n'; } > "$work/expected-checker"
+    cmp -s "$work/expected-checker" "$work/recovery-checker" || {
+        echo 'Recovery image lacks current acceptance checker; fresh build required' >&2
+        exit 1
+    }
     reuse=(--fs-image "$work/recovery.img")
 fi
-livemedia-creator "${reuse[@]}" --lorax-templates "$work/templates" --keep-image --make-iso --no-virt --ks "$root/live-prototype.ks" --tmp "$work" --resultdir "$work/result" --logfile "$work/build.log" --iso-only --iso-name openpgp-live-prototype.iso --project AlmaLinux --releasever 10 --volid OPENPGP_LIVE --extra-boot-args 'rd.live.ram=1'
+livemedia-creator "${reuse[@]}" --lorax-templates "$work/templates" --keep-image --make-iso --no-virt --ks "$work/live-prototype.ks" --tmp "$work" --resultdir "$work/result" --logfile "$work/build.log" --iso-only --iso-name openpgp-live-prototype.iso --project AlmaLinux --releasever 10 --volid OPENPGP_LIVE --extra-boot-args 'rd.live.ram=1'
 # Inspect the actual ISO, not the builder's installed dracut modules.
 iso="$work/result/openpgp-live-prototype.iso"
 initrd="$work/verification-initrd.img"
