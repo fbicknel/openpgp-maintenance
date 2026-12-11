@@ -55,7 +55,9 @@ def tree(root):
     require(root.is_dir() and root.resolve(strict=True) == root,
             "Missing or noncanonical VM directory")
     result = set()
-    for directory, dirs, files in os.walk(root, followlinks=False):
+    def walk_error(exc):
+        raise exc
+    for directory, dirs, files in os.walk(root, followlinks=False, onerror=walk_error):
         here = Path(directory)
         for name in dirs:
             p = here / name
