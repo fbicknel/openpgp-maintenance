@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import stat
+import re
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -96,6 +97,18 @@ def validate_record(record, group):
             and m.get("format") == 1 and m.get("state") in ("poweroff", "saved"),
             "Manifest machine identity or format mismatch")
     require(group == "build" or m["state"] == "poweroff", "Invalid acceptance seal state")
+    require(set(m) == {"format", "name", "uuid", "state", "slots", "files"}
+            and isinstance(m["slots"], dict) and isinstance(m["files"], list)
+            and m["files"], "Invalid manifest structure")
+    seen = set()
+    for row in m["files"]:
+        require(isinstance(row, dict) and set(row) == {"path", "size", "sha256"}
+                and isinstance(row["path"], str) and Path(row["path"]).is_absolute()
+                and type(row["size"]) is int and row["size"] >= 0
+                and isinstance(row["sha256"], str)
+                and re.fullmatch(r"[0-9a-f]{64}", row["sha256"])
+                and row["path"] not in seen, "Invalid or duplicate file record")
+        seen.add(row["path"])
     return m
 
 
