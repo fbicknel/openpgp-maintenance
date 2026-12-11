@@ -76,3 +76,23 @@ Replace the workspace placeholder with the exact new path printed by the success
 Before startup, review the experimental VM's full isolation configuration with VBoxManage showvminfo OpenPGP-Acceptance --machinereadable. Confirm no USB, shared folders, clipboard, drag-and-drop, remote access, or other unapproved interfaces. Shut down the guest completely; saved state is not sufficient. Use make boot-acceptance ISO=... ISO_SHA256=... with the exact ISO path and independently recorded digest from verified export. The target verifies the digest, requires poweroff, checks eight disabled network adapters and the expected SATA-only media layout, attaches the requested ISO to SATA 0:0, verifies the attached path, then starts the GUI. It does not alter isolation settings or claim a complete isolation audit. Select the media-test GRUB entry manually and observe actual PASS before running acceptance-check. The original ISO is not modified.
 
 A successful boot-build now prints a ready-to-paste boot-export command using the actual workspace and a unique workspace-suffixed output filename. You may change the output filename to the desired prototype number; do not change the workspace or overwrite earlier artifacts. Literal XXXXXX is rejected before SSH or sudo.
+
+
+### VM lifecycle command groups
+
+From the connected Ubuntu host:
+
+| Build VM | Acceptance VM |
+|---|---|
+| make build startup | make acceptance startup |
+| make build poweroff | make acceptance poweroff |
+| make build suspend | |
+| make build resume | |
+| make build status | make acceptance status |
+| make build help | make acceptance help |
+
+Omitting the operation displays group help without accessing VirtualBox. Specify only one group and one operation per invocation; invalid combinations are rejected before any Make recipe runs. Standalone operation names are not targets. Existing boot-* and other development targets are unchanged.
+
+Startup requires poweroff; build resume requires saved; poweroff and build suspend require running. Poweroff requests graceful ACPI shutdown and waits up to approximately 120 seconds; it never falls back to a forced power cut. Save/restore preserves build VM execution state and is not appropriate for the diskless acceptance guest. Do not shut down or suspend a builder during an active construction unless intentionally interrupting work.
+
+Acceptance startup delegates to the existing verified ISO startup wrapper. The version-controlled boot/acceptance-image.conf contains the designated filename and independently recorded SHA256, currently Prototype 4, relative to the host user's ~/Downloads/gpg-ceremony. To explicitly select another image, supply both ISO and ISO_SHA256; never calculate the expected checksum from the candidate immediately before verification. Review and update the designated pair when accepting a new baseline. Full isolation inspection and media-test GRUB selection remain manual. No SafeStart offline integrity sealing is performed by these convenience commands.
