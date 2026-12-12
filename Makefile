@@ -1,7 +1,7 @@
 # Common development operations. Default target has no side effects.
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
-TESTS := tests/test-bootstrap.sh tests/test-media.sh tests/test-release.sh tests/test-crypto.sh tests/test-publish.sh tests/test-runner.sh tests/test-acceptance.sh tests/test-vm-console.sh tests/test-host-build.sh tests/test-start-acceptance.sh tests/test-vm-lifecycle.sh tests/test-safestart-manifest.sh tests/test-safestart-usb.sh tests/test-safestart-seal.sh tests/test-safestart-lifecycle.sh
+TESTS := tests/test-bootstrap.sh tests/test-media.sh tests/test-release.sh tests/test-crypto.sh tests/test-publish.sh tests/test-runner.sh tests/test-acceptance.sh tests/test-vm-console.sh tests/test-host-build.sh tests/test-start-acceptance.sh tests/test-vm-lifecycle.sh tests/test-safestart-manifest.sh tests/test-safestart-usb.sh tests/test-safestart-seal.sh tests/test-safestart-lifecycle.sh tests/test-safestart-test-console.sh
 VM_DELAY ?= 0
 export TEXT VM_DELAY SCREENSHOT WORKSPACE ISO ISO_SHA256
 export VERSION OUT SIGNER_FPR PRIMARY_FPR KEYRING MANIFEST_SHA KEYRING_SHA CONFIRM
