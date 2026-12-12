@@ -3,6 +3,8 @@
 import argparse
 from contextlib import contextmanager
 import json
+import os
+import pwd
 from pathlib import Path
 import re
 import subprocess
@@ -60,7 +62,7 @@ def same_device(before, after):
             "VMSEAL device identity changed during operation")
 
 
-def checked_mount(before, mode):
+def checked_mount(before, mode=None):
     current = identify()
     same_device(before, current)
     require(len(current["mountpoints"]) == 1, "Expected exactly one VMSEAL mount")
@@ -75,18 +77,41 @@ def checked_mount(before, mode):
             and row.get("maj:min") == before["major_minor"] and row.get("fstype") == "vfat"
             and row.get("fsroot") == "/", "VMSEAL mount source or filesystem mismatch")
     options = set(row.get("options", "").split(","))
-    other = "rw" if mode == "ro" else "ro"
-    require({mode, "nosuid", "nodev", "noexec"} <= options and other not in options,
-            "VMSEAL mount options do not meet policy")
+    if mode is not None:
+        other = "rw" if mode == "ro" else "ro"
+        require({mode, "nosuid", "nodev", "noexec"} <= options and other not in options,
+                "VMSEAL mount options do not meet policy")
     return target
+
+
+def desktop_mountpoints():
+    user = pwd.getpwuid(os.getuid()).pw_name
+    return {Path(prefix) / user / label
+            for prefix in ("/run/media", "/media") for label in (LABEL, UUID)}
+
+
+def prepare_unmounted(before):
+    if not before["mountpoints"]:
+        return before
+    # Do not use the existing mount for seal access. Only release a single,
+    # verified whole-filesystem mount at a conventional desktop location.
+    target = checked_mount(before)
+    require(target in desktop_mountpoints(),
+            "VMSEAL mounted at an unexpected location; unmount it manually")
+    print(f"Unmounting desktop-mounted {LABEL} at {target}...", file=sys.stderr, flush=True)
+    # No forced/lazy unmount: a busy filesystem must block the operation.
+    run("udisksctl", "unmount", "--block-device", before["device"], "--no-user-interaction")
+    current = identify()
+    same_device(before, current)
+    require(not current["mountpoints"], "VMSEAL remains mounted; refusing to proceed")
+    return current
 
 
 @contextmanager
 def mounted(mode):
     require(mode in ("ro", "rw"), "Invalid VMSEAL mount mode")
-    before = identify()
-    require(not before["mountpoints"], "VMSEAL already mounted; unmount it first")
-    # Never adopt or remount a desktop-managed pre-existing mount.
+    before = prepare_unmounted(identify())
+    # Never adopt a desktop mount or read seals from it.
     run("udisksctl", "mount", "--block-device", before["device"], "--options",
         mode + ",nosuid,nodev,noexec", "--no-user-interaction")
     try:
