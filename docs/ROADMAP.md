@@ -1,13 +1,27 @@
-# Roadmap
+# Offline OpenPGP maintenance roadmap
 
-1. Diagnostic bootstrap and environment checks.
-2. Authenticated deployment, read-only toolkit mounting and disposable-key rehearsal.
-3. Certificate preference correction and compatibility verification.
-4. Subkey and primary expiration renewal (preserve fingerprints).
-5. New LUKS backups and independent recovery tests.
-6. Operational exports and sanitized reports.
-7. Signed releases and ceremony documentation.
+**Checkpoint, 2026-12-13.** The operator follows a printed procedure, runs one authenticated tool at a time and reviews the result. Script complex or error-prone work. Keep device selection, destructive actions, trust decisions and release approval with the operator.
 
-Acceptance requires negative tests, offline rescue testing and manual review before production use. Original master backups remain untouched.
+Start with the [operations manual](OPERATIONS.md). The [repository audit](AUDIT.md) distinguishes existing diagnostics from proposed capabilities. The current kit is for rehearsal only.
 
-For planned host installation, policy capture and cross-distribution acceptance, see the [SafeStart host chapter outline](../boot/PREREQUISITES.md#planned-chapter--reproducing-a-safestart-linux-host).
+## What happens next
+
+| Phase | Deliverable | Evidence required before moving on |
+|---|---|---|
+| I. Reset scope | This documentation and the audit | Owner reviews the scope, baseline and safety boundaries |
+| II. Requalify the stock boot | Repeat the 0.1.4 diagnostic on the offline laptop | Independent media and script checks, observed isolation, successful boot, exit 0 and cleanup. Record gaps before changing code |
+| III. Prepare test media | A supervised procedure for one expendable LUKS destination | Dry run identifies the target. Wrong, ambiguous, in-use and protected targets are refused. Explicit authorization precedes writing. Close, disconnect and unlock again |
+| IV. Prove recovery | Back up one disposable identity to two independently encrypted drives | Restore each alone in a separate fresh boot and pass the recovery checks in the manual |
+| V. Rehearse an update | Add a second generation on A, then B | Test interruption, incorrect credentials, a damaged copy and refusal to continue to B after A fails. Recover old ciphertext and verify both new copies |
+| VI. Maintain the existing identity | Reviewed procedure for permanent passphrases, certificate preferences, compatibility and renewals | Rehearse the exact operation first. Require separate owner approval, verified recovery and a credential retirement plan. Preserve the primary fingerprint and needed historical secrets |
+| VII. Provision hardware tokens | Separate procedure for the two YubiKeys | Prove recovery without a token first. Verify intended subkeys on each token, functional tests and preservation of unrelated token functions |
+| VIII. Maintain the kit | Annual subkey and five-year primary renewal checklists, disaster recovery and sanitized inventory | Rehearse recovery from the printed instructions alone. Review software support, media condition and actual expiration dates before each use |
+
+**First useful milestone:** restore the same disposable identity from either encrypted drive without the other drive, the original keyring or a hardware token. A successful write alone earns no acceptance.
+
+## Development boundaries
+
+- Pair each small tool with a printable procedure, expected results, refusal tests and a recovery path. Review the change and run regressions before physical rehearsal.
+- Keep software tests, owner hardware observations and permission to handle production keys separate. Record the version, outcome and unresolved limits at each checkpoint.
+- Suspend custom ISO construction, disposable VM experiments, Ansible, SafeStart and VMSEAL. No VM or lifecycle seal is required for this path. Preserve the existing work, machines, host policies and media pending a separate retirement decision.
+- Reopen an infrastructure project only for an observed failure that prevents the next milestone. Document the simpler alternatives considered and the test that would settle the question.

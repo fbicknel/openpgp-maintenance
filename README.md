@@ -1,5 +1,9 @@
 # openpgp-maintenance
-Secure, reproducible offline OpenPGP key lifecycle management and maintenance toolkit.
+Operator-led offline OpenPGP maintenance using authenticated stock rescue media and reviewed scripts.
+
+**Current scope: diagnostic rehearsal only.** Start with the [operations manual](docs/OPERATIONS.md), [roadmap](docs/ROADMAP.md) and [repository audit](docs/AUDIT.md). Keep production backups locked. The next physical checkpoint is the stock AlmaLinux rehearsal.
+
+Custom images, VM provisioning, SafeStart and VMSEAL are suspended. Their commands remain for historical reference only.
 
 
 ## Development commands
@@ -43,6 +47,10 @@ make publish VERSION="$version" OUT="$toolkit_dir" KEYRING="$keyring" \
 
 Supply the two SHA256 digests and signer from an independently retained trusted record, not from downloaded release files. KEYRING identifies the independently authenticated public verification keyring. The command authenticates the manifest and payload, compares payload scripts with tagged source, and publishes only VERSION, maintain.sh, mount-public.sh, SHA256SUMS and SHA256SUMS.asc. It does not publish ceremony scripts, keyrings, trust records, USB images or backups; does not create or push tags; and does not replace an existing GitHub release. Never treat GitHub publication as physical boot qualification or independent authentication of a downloaded trust record. A real GitHub publication is an owner-controlled action; local tests mock it.
 
+
+## Suspended VM experiments
+
+Do not run these commands as part of the offline procedure.
 
 ### Acceptance VM console (connected Ubuntu host)
 
