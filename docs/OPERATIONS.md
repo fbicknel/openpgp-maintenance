@@ -177,3 +177,37 @@ Record each outcome separately. The script cannot prove a cold boot or a
 human comparison. CI uses unprotected test keys and directories. Physical
 media, pinentry, protected-key behavior and rescue dependencies require owner
 qualification. No production key operations are approved.
+
+## Phase V • Signing renewal preview (p58)
+
+First increment only. Keep both generation-one backups and the original
+photograph. No production media, tokens or network. This exercise reads
+both encrypted copies, extends the disposable signing subkey in RAM and
+discards the result. No need to stage a script on drive 2.
+
+1. After review on the trusted workstation, attach only locked, unmounted
+   test drive 1. Run `bash stage-backup-tool.sh 1 preview`. This adds p58
+   exclusively to its public partition. Retain the verified SHA256.
+2. On a fresh isolated rescue boot repeat the per-boot checks from Phase IV.
+   With drive 1 alone copy p58 to /tmp/r from the read-only public mount,
+   unmount, and compare all 64 digits to the workstation digest. Run the
+   authenticated 0.1.4 diagnostic once and require clean exit 0.
+3. Run `bash /tmp/r preview`. Unlock drive 1. Compare all four fingerprints
+   and the manifest digest with the original photo before typing MATCH.
+   After the relock and exchange prompt, remove 1 and insert 2 alone.
+   Press Enter and unlock 2. Both copies must validate and match before import.
+4. Use the disposable OpenPGP passphrase when prompted. Expect original
+   signature and ciphertext checks. Only the signing expiration should move
+   later, to two years from the rescue clock. The candidate must recover
+   in a separate empty keyring and pass the Phase IV functional checks.
+   The compact final reference is for generation one. Keep the original photo.
+5. Require PASS and exit 0. Remove the relocked drive and power off. On any
+   error stop, inspect mounts and mappings before removal, and preserve both
+   originals. No write, retry or repair is needed to complete cleanup.
+
+Future write qualification requires separate review. Add a dated directory
+on A exclusively, preserve the previous generation, and reject incomplete or
+damaged copies. Test interruption and incorrect credentials on expendable
+fixtures. Require an independent cold restore of A before allowing B to be
+updated with the same verified candidate. Any failure leaves B untouched.
+Then cold-restore B alone. A RAM preview cannot satisfy those requirements.

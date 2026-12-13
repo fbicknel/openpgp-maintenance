@@ -3,7 +3,7 @@
 set -euo pipefail
 export LC_ALL=C
 die() { echo "STOP: $*" >&2; exit 1; }
-[[ ( $# == 1 || $# == 2 ) && $EUID != 0 ]] || die 'Usage as ordinary user: bash stage-backup-tool.sh 1|2 [rehearse|recovery]'
+[[ ( $# == 1 || $# == 2 ) && $EUID != 0 ]] || die 'Usage as ordinary user: bash stage-backup-tool.sh 1|2 [rehearse|recovery|preview]'
 case "$1" in
     1) uuid=7a194d33-0374-4182-8b91-7ed94302c485; serial=1120511247854140386 ;;
     2) uuid=9bb5b0f6-5d79-4771-8476-bc7e6dc383fc; serial=2990651495650493218 ;;
@@ -13,6 +13,9 @@ cd "$(dirname "$0")"
 case ${2-prepare} in
     prepare) file=prepare-backup.sh; dest=p54 ;;
     rehearse) file=rehearse.sh; dest=p55 ;;
+    preview) file=$(mktemp); dest=p58
+        trap 'rm -f -- "$file"' EXIT
+        bash bundle-renewal.sh > "$file" ;;
     recovery) file=$(mktemp); dest=p56
         trap 'rm -f -- "$file"' EXIT
         bash bundle-rehearsal.sh > "$file" ;;
@@ -44,7 +47,7 @@ identify
 [[ $device/$seq == "$original" ]] || die 'Device changed'
 mnt=$(mktemp -d)
 cleanup() {
-    if [[ $dest == p56 ]]; then rm -f -- "$file"; fi
+    if [[ $dest == p56 || $dest == p58 ]]; then rm -f -- "$file"; fi
     if mountpoint -q "$mnt"; then sudo umount "$mnt" || exit 1; fi
     rmdir "$mnt" || exit 1
 }
