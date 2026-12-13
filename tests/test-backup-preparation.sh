@@ -110,3 +110,7 @@ printf 'preserve' > "$tmp/mnt/p54"
 if scenario=ok BASH_ENV="$tmp/mock" bash "$tmp/stage" 1 <<<yes; then exit 1; fi
 [[ $(cat "$tmp/mnt/p54") == preserve ]]
 echo 'Public transfer fixture checks passed'
+cp rehearse.sh "$tmp/"
+scenario=ok BASH_ENV="$tmp/mock" bash "$tmp/stage" 2 rehearse <<<yes
+cmp rehearse.sh "$tmp/mnt/p55"
+[[ $(cat "$tmp/mnt/p54") == preserve ]]
