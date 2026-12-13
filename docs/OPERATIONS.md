@@ -102,3 +102,77 @@ After both passes and successful unmount, remove the test drive. With only the b
 Choose a nonempty disposable passphrase distinct from the LUKS passphrases and all real credentials. Keep it available privately for later recovery. GnuPG may prompt repeatedly. The fixed test identity has a five-year Ed25519 certification key and one-year signing, encryption and authentication subkeys. The script checks secret key roles and curves, signs and verifies a challenge, and verifies encryption and decryption. Authentication and certification challenge tests remain for recovery qualification.
 
 Retain the four public fingerprints independently. Keep /tmp/gpg-rehearsal private in RAM for the next supervised step. An existing workspace is never replaced. A reboot loses this identity. No backup has yet been created. Do not import real keys or upload the workspace. The initial cold-boot qualification remains outstanding.
+
+## Phase IV • Disposable recovery card (p56)
+
+Checkpoint, 13 December 2026. Owner reported 25 suites passing and successful
+p55 public checks on both drives and disposable generation after reboot.
+The laptop was powered off. That RAM identity is gone. Neither cold restore
+has been demonstrated. Keep the original whole-device backups, tokens and
+production material disconnected throughout. Never run prepare again here.
+
+On the trusted workstation after review and regression, insert one locked,
+unmounted test drive at a time. Run the matching command and wait for PASS.
+
+    bash stage-backup-tool.sh 1 recovery
+    bash stage-backup-tool.sh 2 recovery
+
+Keep the identical p56 SHA256 independently. Only the public partition receives
+the script. Each cold boot uses the authenticated stock rescue procedure above,
+physical isolation, no host disks mounted, verified RAM and swap, and the
+authenticated 0.1.4 diagnostic and DVD prerequisites once. Exit the diagnostic.
+Check for ssh-keygen (openssh-clients) before generating. If missing, stop for
+review of offline DVD availability. Never enable networking.
+
+On each boot copy p56 from that drive's read-only GPG-VERIFY mount to /tmp/r,
+unmount and release any loop, and compare all 64 digits of sha256sum /tmp/r
+with the workstation record before execution. Reuse the RAM script that boot.
+Automatic environment checks repeat without operator input.
+
+### Boot one • create and save twice
+
+Remove the test drive after unmount. Leave the boot USB attached.
+
+    bash /tmp/r new
+
+Use a unique nonempty rehearsal passphrase. Retain it privately. Independently
+record all four fingerprints in C S E A order and the manifest SHA256.
+Attach drive 1 alone. Check the displayed identity and manifest against the
+record before confirming SAVE 1. Unlock twice for write and read-only readback.
+
+    bash /tmp/r save 1
+
+Only after PASS, exchange drives and repeat with SAVE 2.
+
+    bash /tmp/r save 2
+
+Wait for PASS and closed mapping before removal. Power off fully. Each drive
+contains the same export, revocation certificate and challenge evidence under
+rehearsal-1 inside its existing encrypted filesystem. No automatic replacement.
+On failure stop, keep the generation session available, inspect mounts and
+mappings before removal and preserve pending or completed directories. Do not
+retry a write, erase media or proceed to the other drive after an error.
+
+### Boots two and three • independent recovery
+
+Use drive 1 alone on a fresh boot. Repeat the per-boot steps, then run
+
+    bash /tmp/r restore 1
+
+After read-only copy and relock, compare the full manifest digest with the
+original independent record before typing MATCH. A self-consistent drive alone
+cannot authenticate a backup. Check all four fingerprints against your record.
+Require original signature verification, original ciphertext recovery, fresh
+signing, local SSH signing and verification with the authentication subkey,
+certification of a test UID in RAM, and revocation on a separate public copy.
+No SSH connection is made. Record the final PASS and power off fully.
+
+Repeat on another fresh boot with drive 2 alone and its own p56 copy.
+
+    bash /tmp/r restore 2
+
+Stop on any mismatch, unexpected prompt, cleanup error or missing PASS.
+Record each outcome separately. The script cannot prove a cold boot or a
+human comparison. CI uses unprotected test keys and directories. Physical
+media, pinentry, protected-key behavior and rescue dependencies require owner
+qualification. No production key operations are approved.
