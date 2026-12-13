@@ -61,9 +61,15 @@ old ciphertext recovery. CI passed 27/27. Ubuntu passed 25/27. Renewal also
 failed decrypting the original after import, before renewal. Keep both
 workstation failures open. No checks have been relaxed.
 
-**p59 pending hardware qualification.** [Drive 1 update and cold restore](OPERATIONS.md#phase-v--drive-1-update-and-cold-restore-p59)
-are separate operator decisions. Keep drive 2 disconnected and preserve its
-generation one. Record write/readback and cold recovery independently. Only
-after both pass should a later increment copy the exact verified generation
-to drive 2. Never regenerate a second candidate to do that. Production
-credentials, tokens and retirement of old copies remain outside this step.
+**p59 hardware qualified, 2026-12-13.** CI passed 28/28. The owner confirmed
+[drive 1 generation-two write, readback and cold restore](OPERATIONS.md#phase-v--drive-1-update-and-cold-restore-p59)
+were completed separately. Both reference photographs were retained.
+Generation one was preserved. The workstation decryption issue remains open.
+
+**p60 awaiting operator qualification.** [Drive 2 copy and cold restore](OPERATIONS.md#phase-v--drive-2-copy-and-cold-restore-p60)
+must use the exact verified drive 1 export. Record drive 2 readback and cold
+recovery separately. Keep both generation-one copies. Software refusal tests
+include simulated interruption and failed unlock in p59 and refusal to proceed
+after source failure in p60. These simulations do not establish power-loss
+behavior on flash. Review remaining Phase V evidence before any production
+decision. Production keys, tokens and retirement remain outside this step.

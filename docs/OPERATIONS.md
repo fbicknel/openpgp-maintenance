@@ -267,3 +267,58 @@ remains the tool refuses further operations. Preserve drive 2 as the separate
 recovery copy. Two directories on one filesystem share the risk of media loss.
 CI simulates interruption and failed unlock. It cannot establish physical
 power-loss behavior, hardware identity, passphrase prompts or cold boot.
+
+## Phase V • Drive 2 copy and cold restore (p60)
+
+Use only after drive 1 generation-two readback and independent cold restore
+both passed. Use the two original reference photographs. Keep production
+media and tokens disconnected. Attach only one test drive at any time.
+
+**Stage once on the workstation.** With only locked, unmounted drive 2
+attached, run `bash stage-backup-tool.sh 2 copy` from the reviewed checkout.
+Check the serial and approve adding p60 to GPG-VERIFY. Keep the independent
+digest. Require PASS and unmount. Drive 1 needs no new script.
+
+**Both boots.** Follow the isolated stock rescue and RAM checks above. Skip
+installed systems. Start with drive 2 alone alongside the boot medium.
+Stop on any error.
+
+    mkdir -m 700 /tmp/v
+    mount -o loop,ro,noload,nodev,nosuid,noexec LABEL=GPG-VERIFY /tmp/v
+    cp /tmp/v/{0.1.4/ceremony.sh,p60} /tmp/
+    umount /tmp/v
+    sha256sum /tmp/{ceremony.sh,p60}
+
+Verify both full digests against independent references. Run the authenticated
+`bash /tmp/ceremony.sh` once and require exit 0 and clean mount and loop cleanup.
+
+**Copy boot.** Remove drive 2 after cleanup. Insert drive 1 alone.
+
+    bash /tmp/p60 copy
+
+1. Type PASS only to attest the prior p59 cold restore. Unlock drive 1
+   read-only. Compare ORIGINAL and the dated generation with the corresponding
+   photographs before each MATCH. Check all fingerprints, date and full digests.
+2. Enter the disposable key passphrase as needed. The tool tests an isolated
+   RAM copy, including old ciphertext, all four roles and revocation. Wait for
+   the explicit exchange prompt. Remove drive 1 and insert drive 2. Press Enter.
+3. Unlock drive 2 for read-only comparison of its original. Check the dated
+   reference again against the drive 1 photograph before SAVE 2. Expect two
+   more LUKS unlocks for writing and read-only verification. The original date
+   and files are copied exactly. Neither renewal nor re-export is performed.
+4. Require readback PASS and exit 0. Record separately. After relock remove
+   drive 2 and power off fully. Leave drive 1 disconnected.
+
+**Cold boot.** Repeat the per-boot procedure using drive 2 alone.
+
+    bash /tmp/p60 restore
+
+Compare both references to the same photographs before each MATCH. Require
+functional checks, final PASS and exit 0. Record recovery separately, remove
+the relocked drive and power off. Preserve both generations on each drive.
+
+**Stop on failure.** Never continue to drive 2 after a source error. If a
+write may have started, do not retry or remove partial data. Inspect mappings
+and mounts before removal. Keep drive 1 safe. A failed or interrupted copy
+requires review before any further writes. The tool cannot independently prove
+a fresh boot, prior PASS or the operator's comparison to the photographs.
