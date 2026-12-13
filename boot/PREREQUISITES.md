@@ -108,3 +108,21 @@ The [qualification log](ROOT-VMSEAL.md) records experiments on one workstation. 
 2. Provide a read-only preflight. Report missing or unsafe prerequisites before enrollment or startup. Exercise missing dependencies and conflicting policy, repeat installation and reboot.
 3. Use disposable hardware to verify policy after reinsertion, including denied unauthorized access, expected authorized operations and cleanup. Check unrelated media separately.
 4. Run regressions and disposable end-to-end acceptance. Record results separately in a support matrix by distribution, release, desktop and package versions. Keep untested combinations pending. A successful build guest does not qualify its host distribution.
+
+### Equipment checklist for the reference setup
+
+Gather these items before starting. The current setup uses two laptops and four USB drives across the workflow. Count physical devices once, even when they contain several partitions. This is a packing list for the current setup, not a validated minimum for every deployment.
+
+| Packed | Quantity | Equipment | When needed |
+|---|---:|---|---|
+| [ ] | 1 | Connected laptop with power supply and virtualization support | Build, test and prepare media |
+| [ ] | 1 | Separate laptop with power supply, compatible boot support and a way to isolate networking | Offline rehearsal and ceremony |
+| [ ] | 1 | VMSEAL USB drive | SafeStart host integrity checks only. Keep it out of guests. |
+| [ ] | 1 | Boot and toolkit USB drive (GPG-TOOLKIT) | Boot and supply the authenticated toolkit |
+| [ ] | 2 | Individually distinguishable verification drives (GPG-VERIFY 1 and 2) | Prepare both, one at a time. Select one for a rehearsal. |
+| [ ] | 1 | Independently printed trust record for the selected release | Offline verification |
+| [ ] | As needed | Labels, compatible adapters and enough USB ports for simultaneous use | Check the physical layout before deployment |
+
+See [media deployment](../docs/MEDIA-DEPLOYMENT.md) and [offline rehearsal](../docs/CEREMONY.md) for connection order. Keep original master backups separate from disposable test media.
+
+Before publishing the final chapter, verify minimum capacities, port counts and boot compatibility in a clean rehearsal. List additional disposable test media, backup destinations and hardware tokens by procedure, including which items can be reused and which must remain separate. Update counts when the workflow changes.
