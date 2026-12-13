@@ -37,7 +37,7 @@ from contextlib import contextmanager
 import json
 import hashlib
 
-session = "2026-12-12T12:00:00.123000000Z"
+session = "2026-12-13T02:38:13.466000000"
 digest = hashlib.sha256(json.dumps(m, sort_keys=True).encode()).hexdigest()
 changed = copy.deepcopy(m)
 changed["files"][0]["size"] += 1

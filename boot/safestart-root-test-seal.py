@@ -260,7 +260,7 @@ def startup(usb, m, *, check_only):
 def session_time(result):
     require(isinstance(result, dict) and set(result) == {"session"}
             and isinstance(result["session"], str)
-            and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]{1,9})?Z",
+            and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]{1,9})?Z?",
                              result["session"]), "Invalid running session")
     datetime.fromisoformat(result["session"].replace("Z", "+00:00"))
     return result["session"]
@@ -365,17 +365,63 @@ def inspect_seal(usb):
             return inspect_folder(folder)
 
 
+# Temporary exception for the witnessed first launch only. Remove after qualification.
+FIRST_SESSION = "2026-12-13T02:38:13.466000000"
+
+
+def first_session():
+    require(session_time(worker("session")) == FIRST_SESSION, "First running session no longer matches")
+
+
+def interrupted(folder):
+    report = inspect_folder(folder)
+    require(report["state"] == "starting" and report["generation"] == 1,
+            "Expected only the original seal and matching starting marker")
+    return baseline(folder), read_json(folder, "starting.json")
+
+
+def recover_first(usb, *, check_only):
+    first_session()
+    before = usb.identify()
+    with usb.mounted("ro") as target:
+        usb.same(before, usb.identify())
+        with directory(target) as root, directory(root, STORE) as store, directory(store, GROUP) as folder:
+            original = interrupted(folder)
+    usb.same(before, usb.identify())
+    first_session()
+    if check_only:
+        return
+    with usb.mounted("rw") as target:
+        usb.same(before, usb.identify())
+        with directory(target) as root, directory(root, STORE) as store, directory(store, GROUP) as folder:
+            require(interrupted(folder) == original, "Interrupted record changed between mounts")
+            first_session()
+            usb.same(before, usb.identify())
+            mark(folder, "active", original[1]["manifest_sha256"], FIRST_SESSION)
+            require(active(folder, FIRST_SESSION)[0] == original[0], "Active record mismatch")
+            first_session()
+            usb.same(before, usb.identify())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("inspect", "enroll", "verify", "check-start", "start", "check-shutdown", "shutdown"))
-    parser.add_argument("--confirm", choices=("TRUST-DISPOSABLE-BASELINE",))
+    parser.add_argument("operation", choices=("check-first-session", "recover-first-session",
+                                               "inspect", "enroll", "verify", "check-start", "start", "check-shutdown", "shutdown"))
+    parser.add_argument("--confirm", choices=("TRUST-DISPOSABLE-BASELINE", "WITNESSED-FIRST-LAUNCH"))
     args = parser.parse_args()
     try:
         require(os.getuid() == 0 and os.geteuid() == 0, "Administrator execution required")
-        require((args.confirm is not None) == (args.operation == "enroll"),
-                "Enrollment requires --confirm TRUST-DISPOSABLE-BASELINE; other operations take no confirmation")
+        confirmations = {"enroll": "TRUST-DISPOSABLE-BASELINE",
+                         "recover-first-session": "WITNESSED-FIRST-LAUNCH"}
+        require(args.confirm == confirmations.get(args.operation), "Missing or unexpected confirmation")
         usb = load_usb()
         with usb.locked():
+            if args.operation in ("check-first-session", "recover-first-session"):
+                check = args.operation == "check-first-session"
+                recover_first(usb, check_only=check)
+                print("PASS: " + ("first session matched, no write" if check else "first session recorded")
+                      + "; VMSEAL unmounted.")
+                return 0
             if args.operation == "inspect":
                 report = inspect_seal(usb)
                 print(json.dumps(report, sort_keys=True))
@@ -405,7 +451,7 @@ def main():
                   + "; VMSEAL unmounted.")
     except (OSError, ValueError, KeyError, TypeError, RecursionError, subprocess.SubprocessError) as exc:
         print("FAIL: " + str(exc), file=sys.stderr)
-        if args.operation == "shutdown":
+        if args.operation in ("shutdown", "recover-first-session"):
             print("Inspect VM, mount and seal state before recovery. Do not retry.", file=sys.stderr)
         return 1
     return 0

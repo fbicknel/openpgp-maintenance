@@ -114,3 +114,9 @@ See the [disposable recovery procedure](SAFESTART-RECOVERY.md). After review and
     echo $?
 
 Run individually. Expect seal-only, generation 1, only seal.json, zero unexpected entries, successful verification and both exits 0 with unmount. Stop on any discrepancy. Do not manufacture interruption markers on physical media. Real startup remains a separate checkpoint.
+
+## First managed launch interruption
+
+PR #50 merged at f979caa. Owner reported 22/22 suites, generation 1 seal-only and successful verification. Startup consumed authorization and launched SafeStart-Test but rejected the observed session 2026-12-13T02:38:13.466000000 because the validator required Z. Owner observed running state, correct UUID and unmounted media. Inspection exited 2 with only seal.json and starting.json, generation 1. No active marker or shutdown confirmed.
+
+After review and 22 passing suites install only the updated coordinator. Do not start again. Follow the [first launch procedure](SAFESTART-RECOVERY.md#temporary-exception-for-the-witnessed-first-launch), initially through the read-only check only. Keep the worker and original seals unchanged. The coordinator accepts the observed suffixless form and the previous Z form, preserving the exact token for all comparisons.

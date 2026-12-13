@@ -56,7 +56,7 @@ class USB:
 def snapshot():
     return {f.name: f.read_bytes() for f in folder.iterdir()}
 
-def inspect(state, code, generation=1):
+def inspect(state, code, generation=1, expected_session=session):
     before = snapshot()
     out = io.StringIO()
     with patch.object(g.sys, "argv", ["gate", "inspect"]), patch.object(g.os, "getuid", return_value=0), \
@@ -73,7 +73,7 @@ def inspect(state, code, generation=1):
     assert "VMSEAL unmounted" in out.getvalue()
     assert "untrusted" not in out.getvalue()
     if state in ("active", "closing"):
-        assert report["recorded_session"] == session
+        assert report["recorded_session"] == expected_session
     else:
         assert "recorded_session" not in report
     return report
@@ -120,5 +120,73 @@ with TemporaryDirectory() as tmp, patch.object(g.os, "fstat", root_owned):
         inspect("seal-only", 0, 2)
         g.mark(fd, "closing", digest, session)
         inspect("review-required", 2, 2)
-print("Read-only recovery inspection checks passed")
+
+# Reproduce the exact no-suffix token. Never truncate, append Z or equate variants.
+token = "2026-12-13T02:38:13.466000000"
+for stamp in (token, token + "Z", session):
+    assert g.session_time({"session": stamp}) == stamp
+for bad in (token + "ZZ", token + "+00:00", token + "0", token + "\n",
+            token.replace("12-13", "02-30"), token.replace("02:", "25:"), None):
+    rejects(lambda: g.session_time({"session": bad}))
+
+class FirstUSB:
+    locked = staticmethod(nullcontext)
+
+    def identify(self):
+        return self.device
+
+    def same(self, before, after):
+        if before != after:
+            raise ValueError("device changed")
+
+    @contextmanager
+    def mounted(self, mode):
+        modes.append(mode)
+        if mode == "rw" and case == "swap":
+            self.device += 1
+        if mode == "rw" and case == "changed":
+            (folder / ".pending").write_text("unexpected")
+        yield target
+
+for case in ("check", "missing", "invalid", "wrong", "late", "swap", "changed", "generation", "success"):
+    with TemporaryDirectory() as tmp, patch.object(g.os, "fstat", root_owned):
+        target = Path(tmp)
+        (target / g.STORE).mkdir(mode=0o700)
+        g.enroll(target, m)
+        folder = target / g.STORE / g.GROUP
+        with g.directory(folder) as fd:
+            if case != "missing":
+                g.mark(fd, "starting", digest if case != "invalid" else "0"*64)
+        if case == "generation":
+            seal = folder / "seal.json"
+            seal.write_text(json.dumps(dict(json.loads(seal.read_bytes()), seal_format=2, generation=2)))
+        original = snapshot()
+        usb = FirstUSB()
+        usb.device = 1
+        modes = []
+        def respond(op):
+            assert op == "session"
+            wrong = case == "wrong" or (case == "late" and "rw" in modes)
+            return {"session": token + "Z" if wrong else token}
+        with patch.object(g, "worker", side_effect=respond):
+            def recover():
+                g.recover_first(usb, check_only=case == "check")
+            if case == "success":
+                recover()
+                assert modes == ["ro", "rw"]
+                assert snapshot() == dict(original, **{"active.json": (folder / "active.json").read_bytes()})
+                inspect("active", 0, expected_session=token)
+                rejects(recover)
+            elif case == "check":
+                recover()
+                assert modes == ["ro"] and snapshot() == original
+            else:
+                rejects(recover)
+                assert not (folder / "active.json").exists()
+        with patch.object(g.sys, "argv", ["gate", "recover-first-session"]), \
+                patch.object(g.os, "getuid", return_value=0), patch.object(g.os, "geteuid", return_value=0), \
+                patch.object(g, "load_usb", side_effect=AssertionError("missing confirmation")), \
+                redirect_stderr(io.StringIO()):
+            assert g.main() == 1
+print("Read-only inspection and first launch recovery checks passed")
 PY
