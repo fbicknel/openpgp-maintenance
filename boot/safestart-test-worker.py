@@ -1,6 +1,7 @@
 #!/usr/bin/python3 -I
 """Unprivileged integrity worker for the disposable SafeStart-Test VM only."""
 import argparse
+import hashlib
 import importlib.util
 import json
 import os
@@ -76,16 +77,40 @@ def candidate(home, progress=True):
     return result
 
 
+def launch(expected, *, check_only):
+    fresh = candidate(HOME, progress=False)
+    digest = hashlib.sha256(json.dumps(fresh, sort_keys=True).encode()).hexdigest()
+    require(digest == expected, "Manifest changed before launch")
+    if check_only:
+        return {"checked": expected}
+    subprocess.run(["/usr/bin/VBoxManage", "startvm", UUID, "--type", "headless"],
+                   env=ENV, cwd=HOME, check=True, timeout=60,
+                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    info = engine.fields(vbox("showvminfo", UUID, "--machinereadable"))
+    require(info.get("name") == NAME and info.get("UUID") == UUID
+            and info.get("VMState") == "running" and info.get("vrde") == "off"
+            and all(info.get("nic" + str(i)) == "none" for i in range(1, 9))
+            and info.get("VMStateChangeTime"), "Running session unconfirmed")
+    return {"session": info["VMStateChangeTime"]}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("inventory", "manifest"))
+    parser.add_argument("operation", choices=("inventory", "manifest", "check", "launch"))
+    parser.add_argument("digest", nargs="?")
     args = parser.parse_args()
     try:
         account = pwd.getpwnam("safestart")
         require(os.getuid() == account.pw_uid and os.geteuid() == account.pw_uid
                 and account.pw_dir == str(HOME), "Must run as safestart, never root")
         require(HOME.resolve(strict=True) == HOME, "Noncanonical service home")
-        if args.operation == "inventory":
+        require(account.pw_uid != 0, "Invalid service identity")
+        if args.operation in ("check", "launch"):
+            require(re.fullmatch("[a-f0-9]{64}", args.digest or ""), "Missing manifest digest")
+            result = launch(args.digest, check_only=args.operation == "check")
+        elif args.digest is not None:
+            raise ValueError("Unexpected argument")
+        elif args.operation == "inventory":
             result = collect("test", HOME)
             result["files"] = [str(p) for p in result["files"]]
         else:

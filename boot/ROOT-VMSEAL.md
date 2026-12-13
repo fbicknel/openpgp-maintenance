@@ -58,3 +58,24 @@ With the disposable VM powered off and VMSEAL present/unmounted:
     sudo /usr/local/libexec/safestart-root-test-seal verify
 
 Enrollment explicitly trusts the current disposable VM files, not a production release or proof of isolation. Do not repeat enrollment if it fails after reserving the directory; investigate first. No sudoers changes, startup or resealing operations yet. Original VMs stay inactive. Root-only record checks are mocked for ownership in the non-root fixture; actual FAT and worker subprocess behavior need owner qualification. Global VirtualBox settings, service-account compromise, external administrative actions, recovery and lifecycle race controls remain unresolved. Worker timeout fails the operation; it is not a guarantee of terminating every descendant process.
+
+## Disposable startup authorization
+
+PR #46 owner evidence includes 19/19 suites, enrollment and verification with unmount, and an added-file mismatch with exit 1. Owner acknowledged the cleanup and restoration check without separate command output. PR #47 merged at c4e6445. Startup runtime qualification remains pending.
+
+The installed root coordinator holds the existing lock, verifies the complete manifest on read-only media, unmounts and asks the installed service worker to independently hash again. The worker compares a canonical JSON digest. The check-start command ends here and grants no reusable permission. A real start always repeats all checks.
+
+For start only, the coordinator checks device continuity across mounts, compares the entire record again on the writable mount and exclusively creates, syncs and reads back starting.json before launch. The service worker hashes once more immediately before fixed headless launch and reports the running session time. Root records active.json after validating the response. Both markers remain alongside the unchanged seal.json. Any extra entry blocks another ordinary verification or start. Do not remove markers, retry or reenroll after a failed transition. The VM may already be running. Inspect VM and mount state as administrator.
+
+### First owner checkpoint
+
+After source review and 20 passing suites, keep the disposable VM powered off, console closed and VMSEAL inserted and unmounted. Install both updated programs using the existing trusted directories.
+
+    sudo install -o root -g root -m 0755 boot/safestart-test-worker.py /usr/local/libexec/safestart-worker/safestart-test-worker
+    sudo install -o root -g root -m 0755 boot/safestart-root-test-seal.py /usr/local/libexec/safestart-root-test-seal
+    sudo /usr/local/libexec/safestart-root-test-seal check-start
+    sudo /usr/local/libexec/safestart-root-test-seal verify
+
+Expect two successes with unmount and unchanged poweroff state. Confirm rejection with an added disposable file and successful recheck after removing only that file. Do not run start during this checkpoint. Plan a separate supervised launch with shutdown and recovery procedures before consuming the sole disposable baseline.
+
+No new operator grants, original VM changes or console privileges. Tests simulate VirtualBox and USB operations. Actual session timestamp format, FAT durability and launch behavior need physical qualification. The lock coordinates gateway operations only. Rehashing narrows the final race but cannot prevent concurrent external changes. Global VirtualBox configuration, compromised service accounts, media rollback, console coordination, controlled shutdown, resealing and interrupted transition recovery remain open.

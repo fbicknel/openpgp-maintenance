@@ -1,6 +1,7 @@
 #!/usr/bin/python3 -I
-"""Administrator-only enrollment and verification for disposable SafeStart-Test."""
+"""Administrator-only seal and startup operations for disposable SafeStart-Test."""
 import argparse
+import hashlib
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from importlib.machinery import SourceFileLoader
@@ -83,9 +84,9 @@ def validate(m):
     return m
 
 
-def candidate():
+def worker(operation, *extra):
     # Root never opens VM paths. The only data channel is bounded JSON.
-    args = ["/usr/sbin/runuser", "-u", "safestart", "--", WORKER, "manifest"]
+    args = ["/usr/sbin/runuser", "-u", "safestart", "--", WORKER, operation, *extra]
     env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "HOME": "/root"}
     deadline = time.monotonic() + 120
     with subprocess.Popen(args, env=env, cwd="/", stdin=subprocess.DEVNULL,
@@ -103,8 +104,8 @@ def candidate():
                     data.extend(block)
                     require(len(data) <= MAX, "Worker output exceeded limit")
             require(proc.wait(timeout=max(0.1, deadline - time.monotonic())) == 0,
-                    "Integrity worker failed; run its manifest command separately for diagnostics")
-            return validate(decode(data))
+                    "Worker failed; inspect VM and seal state before further operations")
+            return decode(data)
         finally:
             if proc.poll() is None:
                 proc.kill()
@@ -138,7 +139,7 @@ def record_for(m):
 
 
 def read(folder):
-    require(set(os.listdir(folder)) == {"seal.json"}, "Incomplete or unexpected seal directory")
+    require(set(os.listdir(folder)) == {"seal.json"}, "Consumed, incomplete or unexpected seal directory")
     fd = os.open("seal.json", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=folder)
     with os.fdopen(fd, "rb") as stream:
         info = os.fstat(stream.fileno())
@@ -181,6 +182,10 @@ def enroll(target, m):
             require(read(folder) == record, "Seal readback mismatch")
 
 
+def candidate():
+    return validate(worker("manifest"))
+
+
 def verify(target, m):
     validate(m)
     with directory(target) as root, directory(root, STORE) as store, directory(store, GROUP) as folder:
@@ -197,21 +202,71 @@ def verify(target, m):
             elif old[key] != new[key]:
                 print("CHANGED: " + key, file=sys.stderr)
         raise ValueError("Disposable VM seal mismatch")
+    return record
+
+
+def mark(folder, phase, digest, session=None):
+    # Exclusive sidecars preserve the enrolled baseline even on interrupted writes.
+    name = phase + ".json"
+    data = json.dumps({"phase": phase, "manifest_sha256": digest, "session": session}).encode()
+    fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                 0o600, dir_fd=folder)
+    with os.fdopen(fd, "wb") as out:
+        out.write(data)
+        out.flush()
+        os.fsync(out.fileno())
+    os.fsync(folder)
+    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=folder)
+    with os.fdopen(fd, "rb") as inp:
+        require(inp.read(len(data) + 1) == data, "Transition readback failed")
+
+
+def startup(usb, m, *, check_only):
+    before = usb.identify()
+    with usb.mounted("ro") as target:
+        usb.same(before, usb.identify())
+        baseline = verify(target, m)
+    digest = hashlib.sha256(json.dumps(m, sort_keys=True).encode()).hexdigest()
+    require(worker("check", digest) == {"checked": digest}, "Startup recheck failed")
+    usb.same(before, usb.identify())
+    if check_only:
+        return
+    with usb.mounted("rw") as target:
+        usb.same(before, usb.identify())
+        with directory(target) as root, directory(root, STORE) as store, directory(store, GROUP) as folder:
+            require(read(folder) == baseline, "Seal changed between mounts")
+            mark(folder, "starting", digest)
+            print("Startup consumed. On failure inspect VM and seal before recovery.", flush=True)
+            usb.same(before, usb.identify())
+            result = worker("launch", digest)
+            require(isinstance(result, dict) and set(result) == {"session"}
+                    and isinstance(result["session"], str)
+                    and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]{1,9})?Z",
+                                     result["session"]), "Invalid running session")
+            datetime.fromisoformat(result["session"].replace("Z", "+00:00"))
+            usb.same(before, usb.identify())
+            mark(folder, "active", digest, result["session"])
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("enroll", "verify"))
+    parser.add_argument("operation", choices=("enroll", "verify", "check-start", "start"))
     parser.add_argument("--confirm", choices=("TRUST-DISPOSABLE-BASELINE",))
     args = parser.parse_args()
     try:
         require(os.getuid() == 0 and os.geteuid() == 0, "Administrator execution required")
         require((args.confirm is not None) == (args.operation == "enroll"),
-                "Enrollment requires --confirm TRUST-DISPOSABLE-BASELINE; verification takes no confirmation")
+                "Enrollment requires --confirm TRUST-DISPOSABLE-BASELINE; other operations take no confirmation")
         usb = load_usb()
         with usb.locked():
             print("Generating disposable integrity manifest as safestart...", flush=True)
             m = candidate()
+            if args.operation in ("check-start", "start"):
+                check = args.operation == "check-start"
+                startup(usb, m, check_only=check)
+                print("PASS: " + ("startup checks passed, no launch" if check else "disposable VM started")
+                      + "; VMSEAL unmounted.")
+                return 0
             with usb.mounted("rw" if args.operation == "enroll" else "ro") as target:
                 if args.operation == "enroll":
                     enroll(target, m)
