@@ -72,21 +72,27 @@ public() {
 fingerprints() {
     gpg --no-options --with-colons --with-subkey-fingerprint --list-secret-keys |
         awk -F: '
-        BEGIN { split("c s e a", role); split("ed25519 ed25519 cv25519 ed25519", curve) }
+        BEGIN { curve["c"]=curve["s"]=curve["a"]="ed25519"; curve["e"]="cv25519" }
         $1=="sec" || $1=="ssb" {
             n++
             own=$12
             gsub(/[A-Z]/,"",own)
-            if (pending || $1!=(n==1?"sec":"ssb") || own!=role[n] || $17!=curve[n] ||
-                $15!="+" || $7+0<=$6+0) bad=1
+            if (pending || !(own in curve) || $1!=(own=="c"?"sec":"ssb") ||
+                $17!=curve[own] || $15!="+" || $7+0<=$6+0) {
+                print "Unexpected key metadata:",$1,$12,$17,$15 > "/dev/stderr"
+                bad=1
+            }
             pending=1
         }
         $1=="fpr" && pending {
-            if ($10 !~ /^[A-F0-9]+$/ || length($10)!=40 || seen[$10]++) bad=1
-            print $10
+            if ($10 !~ /^[A-F0-9]+$/ || length($10)!=40 || seen[$10]++ || own in fp) bad=1
+            fp[own]=$10
             pending=0
         }
-        END { if (pending || bad || n!=4) exit 1 }'
+        END {
+            if (pending || bad || n!=4 || length(fp)!=4) exit 1
+            print fp["c"]; print fp["s"]; print fp["e"]; print fp["a"]
+        }'
 }
 
 generate() {
