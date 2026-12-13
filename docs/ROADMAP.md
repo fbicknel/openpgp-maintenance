@@ -45,3 +45,12 @@ Production credentials and hardware tokens remain out of scope.
 - Keep software tests, owner hardware observations and permission to handle production keys separate. Record the version, outcome and unresolved limits at each checkpoint.
 - Suspend custom ISO construction, disposable VM experiments, Ansible, SafeStart and VMSEAL. No VM or lifecycle seal is required for this path. Preserve the existing work, machines, host policies and media pending a separate retirement decision.
 - Reopen an infrastructure project only for an observed failure that prevents the next milestone. Document the simpler alternatives considered and the test that would settle the question.
+
+## Phase V checkpoint • preview awaiting qualification
+
+The first increment rehearses signing expiration renewal and old ciphertext
+recovery in RAM only. See the [operator card](OPERATIONS.md#phase-v--signing-renewal-preview-p58).
+Generation one remains the only qualified generation. No generation-two media
+writes are implemented. The Ubuntu owner repeated the Phase IV suite with
+another disposable identity and again saw Bad secret key at first restored
+decryption (25/26). Keep this failure open independently of rescue results.
