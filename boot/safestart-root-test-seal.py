@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Administrator-only seal and startup operations for disposable SafeStart-Test."""
+"""Administrator-only seal and lifecycle operations for disposable SafeStart-Test."""
 import argparse
 import hashlib
 from contextlib import contextmanager
@@ -138,9 +138,8 @@ def record_for(m):
             "enrolled_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "manifest": m}
 
 
-def read(folder):
-    require(set(os.listdir(folder)) == {"seal.json"}, "Consumed, incomplete or unexpected seal directory")
-    fd = os.open("seal.json", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=folder)
+def read_json(folder, name):
+    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=folder)
     with os.fdopen(fd, "rb") as stream:
         info = os.fstat(stream.fileno())
         require(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and info.st_gid == 0
@@ -148,10 +147,24 @@ def read(folder):
                 and 0 < info.st_size <= MAX, "Invalid seal file")
         data = stream.read(MAX + 1)
         require(len(data) == info.st_size, "Seal size changed")
-    result = decode(data)
-    require(isinstance(result, dict) and set(result) == {"seal_format", "device_uuid", "group",
-            "enrolled_utc", "manifest"} and type(result["seal_format"]) is int
-            and result["seal_format"] == 1 and result["device_uuid"] == "34FF-FD62"
+    return decode(data)
+
+
+def read(folder):
+    require(set(os.listdir(folder)) == {"seal.json"}, "Consumed, incomplete or unexpected seal directory")
+    return baseline(folder)
+
+
+def baseline(folder):
+    result = read_json(folder, "seal.json")
+    keys = {"seal_format", "device_uuid", "group", "enrolled_utc", "manifest"}
+    require(isinstance(result, dict) and type(result.get("seal_format")) is int
+            and result["seal_format"] in (1, 2), "Invalid seal format")
+    if result["seal_format"] == 2:
+        keys.add("generation")
+        require(type(result.get("generation")) is int and 2 <= result["generation"] < 2**63,
+                "Invalid seal generation")
+    require(set(result) == keys and result["device_uuid"] == "34FF-FD62"
             and result["group"] == GROUP, "Invalid disposable seal")
     require(isinstance(result["enrolled_utc"], str)
             and datetime.fromisoformat(result["enrolled_utc"]).utcoffset() == timezone.utc.utcoffset(None),
@@ -239,18 +252,86 @@ def startup(usb, m, *, check_only):
             print("Startup consumed. On failure inspect VM and seal before recovery.", flush=True)
             usb.same(before, usb.identify())
             result = worker("launch", digest)
-            require(isinstance(result, dict) and set(result) == {"session"}
-                    and isinstance(result["session"], str)
-                    and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]{1,9})?Z",
-                                     result["session"]), "Invalid running session")
-            datetime.fromisoformat(result["session"].replace("Z", "+00:00"))
+            session = session_time(result)
             usb.same(before, usb.identify())
-            mark(folder, "active", digest, result["session"])
+            mark(folder, "active", digest, session)
+
+
+def session_time(result):
+    require(isinstance(result, dict) and set(result) == {"session"}
+            and isinstance(result["session"], str)
+            and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]{1,9})?Z",
+                             result["session"]), "Invalid running session")
+    datetime.fromisoformat(result["session"].replace("Z", "+00:00"))
+    return result["session"]
+
+
+def active(folder, session, *, closing=False):
+    phases = ["starting", "active"] + (["closing"] if closing else [])
+    require(set(os.listdir(folder)) == {"seal.json", *(phase + ".json" for phase in phases)},
+            "No complete managed session or interrupted transition")
+    record = baseline(folder)
+    digest = hashlib.sha256(json.dumps(record["manifest"], sort_keys=True).encode()).hexdigest()
+    for phase in phases:
+        expected = {"phase": phase, "manifest_sha256": digest,
+                    "session": None if phase == "starting" else session}
+        require(read_json(folder, phase + ".json") == expected, "Session or seal mismatch")
+    return record, digest
+
+
+def publish(folder, old, fresh):
+    # This diskless prototype may persist EFI variables. Never bless other changes.
+    nvram = str(ROOT / (NAME + ".nvram"))
+
+    def fixed(m):
+        return [row for row in m["files"] if row["path"] != nvram]
+
+    require(fixed(old["manifest"]) == fixed(fresh), "Unexpected changes outside NVRAM")
+    generation = old.get("generation", 1) + 1
+    require(generation < 2**63, "Generation exhausted")
+    record = dict(old, seal_format=2, generation=generation, manifest=fresh)
+    data = json.dumps(record, sort_keys=True).encode()
+    require(len(data) <= MAX, "New seal too large")
+    fd = os.open(".pending", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                 0o600, dir_fd=folder)
+    with os.fdopen(fd, "wb") as stream:
+        stream.write(data)
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.fsync(folder)
+    require(read_json(folder, ".pending") == record, "Pending seal mismatch")
+    os.replace(".pending", "seal.json", src_dir_fd=folder, dst_dir_fd=folder)
+    os.fsync(folder)
+    require(baseline(folder) == record, "Published seal mismatch")
+    # Closing is the last interlock removed, only after durable replacement.
+    for phase in ("active", "starting", "closing"):
+        os.unlink(phase + ".json", dir_fd=folder)
+        os.fsync(folder)
+    require(read(folder) == record, "Final seal mismatch")
+    return generation
+
+
+def shutdown(usb, *, check_only):
+    session = session_time(worker("session"))
+    before = usb.identify()
+    with usb.mounted("ro" if check_only else "rw") as target:
+        usb.same(before, usb.identify())
+        with directory(target) as root, directory(root, STORE) as store, directory(store, GROUP) as folder:
+            old, digest = active(folder, session)
+            if check_only:
+                return
+            mark(folder, "closing", digest, session)
+            usb.same(before, usb.identify())
+            fresh = validate(worker("shutdown", session))
+            require(candidate() == fresh, "Post-shutdown manifest changed")
+            usb.same(before, usb.identify())
+            require(active(folder, session, closing=True) == (old, digest), "Seal changed during shutdown")
+            return publish(folder, old, fresh)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("enroll", "verify", "check-start", "start"))
+    parser.add_argument("operation", choices=("enroll", "verify", "check-start", "start", "check-shutdown", "shutdown"))
     parser.add_argument("--confirm", choices=("TRUST-DISPOSABLE-BASELINE",))
     args = parser.parse_args()
     try:
@@ -259,6 +340,13 @@ def main():
                 "Enrollment requires --confirm TRUST-DISPOSABLE-BASELINE; other operations take no confirmation")
         usb = load_usb()
         with usb.locked():
+            if args.operation in ("check-shutdown", "shutdown"):
+                check = args.operation == "check-shutdown"
+                generation = shutdown(usb, check_only=check)
+                print("PASS: " + ("managed session confirmed, no shutdown" if check else
+                                  f"disposable VM powered off, sealed generation {generation}")
+                      + "; VMSEAL unmounted.")
+                return 0
             print("Generating disposable integrity manifest as safestart...", flush=True)
             m = candidate()
             if args.operation in ("check-start", "start"):
@@ -276,6 +364,8 @@ def main():
                   + "; VMSEAL unmounted.")
     except (OSError, ValueError, KeyError, TypeError, RecursionError, subprocess.SubprocessError) as exc:
         print("FAIL: " + str(exc), file=sys.stderr)
+        if args.operation == "shutdown":
+            print("Inspect VM, mount and seal state before recovery. Do not retry.", file=sys.stderr)
         return 1
     return 0
 
