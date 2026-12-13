@@ -43,7 +43,7 @@ Boot verified ______  Isolation ______  Ceremony digest ______  Exit ______  Cle
 
 Notes ___________________________________________________________________
 
-## 2. Prepare a new encrypted destination (planned)
+## 2. Prepare a new encrypted destination
 
 See [the standalone test procedure](BACKUP-PREP.md). Hardware qualification starts with the read-only check.
 
@@ -51,7 +51,7 @@ See [the standalone test procedure](BACKUP-PREP.md). Hardware qualification star
 - [ ] Review the proposed layout and a dry run. Reject internal, boot, mounted, ambiguous or protected media. Require explicit confirmation for this specific device before erasure.
 - [ ] Initialize independently, enter credentials privately, close, physically reconnect and reopen. Record the device role and result separately from credentials.
 
-## 3. Create and restore two disposable backups (planned)
+## 3. Create and restore two disposable backups
 
 - [ ] Create one disposable certification identity and signing, encryption and authentication subkeys. Retain independent expected fingerprints, capabilities, expiration dates and test ciphertext.
 - [ ] Write a complete backup to A. Close and disconnect it. Repeat separately for B using the same identity. Keep backup files inside encryption. Public verification partitions contain no secrets.
@@ -101,14 +101,15 @@ After both passes and successful unmount, remove the test drive. With only the b
 
 Choose a nonempty disposable passphrase distinct from the LUKS passphrases and all real credentials. Keep it available privately for later recovery. GnuPG may prompt repeatedly. The fixed test identity has a five-year Ed25519 certification key and one-year signing, encryption and authentication subkeys. The script checks secret key roles and curves, signs and verifies a challenge, and verifies encryption and decryption. Authentication and certification challenge tests remain for recovery qualification.
 
-Retain the four public fingerprints independently. Keep /tmp/gpg-rehearsal private in RAM for the next supervised step. An existing workspace is never replaced. A reboot loses this identity. No backup has yet been created. Do not import real keys or upload the workspace. The initial cold-boot qualification remains outstanding.
+Retain the four public fingerprints independently. Keep /tmp/gpg-rehearsal private in RAM for the next supervised step. An existing workspace is never replaced. A reboot loses this identity. No backup has yet been created. Do not import real keys or upload the workspace. See the subsequent p56 cold restores below.
 
 ## Phase IV • Disposable recovery card (p56)
 
 Checkpoint, 13 December 2026. Owner reported 25 suites passing and successful
 p55 public checks on both drives and disposable generation after reboot.
-The laptop was powered off. That RAM identity is gone. Neither cold restore
-has been demonstrated. Keep the original whole-device backups, tokens and
+The laptop was powered off. That RAM identity is gone. The subsequent p56 rehearsal passed both saves and both
+independent cold restores. See the [roadmap](ROADMAP.md) for the separate
+workstation failure. Keep the original whole-device backups, tokens and
 production material disconnected throughout. Never run prepare again here.
 
 On the trusted workstation after review and regression, insert one locked,

@@ -4,6 +4,26 @@
 
 Start with the [operations manual](OPERATIONS.md). The [repository audit](AUDIT.md) distinguishes existing diagnostics from proposed capabilities. The current kit is for rehearsal only.
 
+## Phase IV hardware checkpoint • 2026-12-13
+
+The owner reported PASS for both p56 saves with readback and both independent
+cold restores of one disposable identity. Each restore used only its own test
+drive and the stock AlmaLinux 10.3 boot kit. The original reference was kept
+as a photograph. The restore checks covered original ciphertext, signing,
+local SSH authentication-key signing, certification and isolated revocation.
+Observed rescue versions were GnuPG 2.4.5 and libgcrypt 1.11.0-unknown.
+
+PR #56 CI passed 26/26. Owner workstation acceptance remains open at 25/26.
+On Ubuntu with libgcrypt20 1.12.0-2ubuntu1.1, test-recovery.sh failed at
+original ciphertext decryption after import with “Bad secret key”. Suspected
+[Ubuntu bug 2174038](https://bugs.launchpad.net/ubuntu/+source/libgcrypt20/+bug/2174038).
+Keep the decryption test intact and recheck on a corrected package.
+
+Next, preserve both generation-one drives and the independent reference.
+Design the Phase V update and interruption rehearsal before writing anything.
+Provide a compact, photographable public reference to avoid hand transcription.
+Production credentials and hardware tokens remain out of scope.
+
 ## What happens next
 
 | Phase | Deliverable | Evidence required before moving on |
