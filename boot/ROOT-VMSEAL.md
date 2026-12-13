@@ -120,3 +120,19 @@ Run individually. Expect seal-only, generation 1, only seal.json, zero unexpecte
 PR #50 merged at f979caa. Owner reported 22/22 suites, generation 1 seal-only and successful verification. Startup consumed authorization and launched SafeStart-Test but rejected the observed session 2026-12-13T02:38:13.466000000 because the validator required Z. Owner observed running state, correct UUID and unmounted media. Inspection exited 2 with only seal.json and starting.json, generation 1. No active marker or shutdown confirmed.
 
 After review and 22 passing suites install only the updated coordinator. Do not start again. Follow the [first launch procedure](SAFESTART-RECOVERY.md#temporary-exception-for-the-witnessed-first-launch), initially through the read-only check only. Keep the worker and original seals unchanged. The coordinator accepts the observed suffixless form and the previous Z form, preserving the exact token for all comparisons.
+
+## First managed shutdown interruption
+
+PR #51 merged at 6129128. Owner reports 22/22 suites, successful first-session recovery, active generation 1 and successful check-shutdown. The managed shutdown reached poweroff but refused publication with unexpected changes outside NVRAM. Inspection showed generation 1 closing, four expected entries and unmounted media. The current configuration and backup differed only in Machine lastStateChange, from 2026-12-12T03:26:00Z to 2026-12-13T02:45:26Z. The latter matches the observed poweroff second. Historical hashes suggest backup rotation. Live comparison against the actual seal is pending.
+
+After review, merge and 23 passing suites, keep the VM powered off and viewer closed. Install the updated worker and coordinator from the reviewed checkout.
+
+    sudo install -o root -g root -m 0755 boot/safestart-test-worker.py /usr/local/libexec/safestart-worker/safestart-test-worker
+    sudo install -o root -g root -m 0755 boot/safestart-root-test-seal.py /usr/local/libexec/safestart-root-test-seal
+
+With VMSEAL inserted and unmounted, run the diagnostic once.
+
+    sudo /usr/local/libexec/safestart-root-test-seal check-first-rotation
+    echo $?
+
+The service worker requires the current XML to equal the backup byte for byte after replacing only the single Machine timestamp with the observed poweroff time. Root compares the backup digest and size to the original sealed configuration, binds both XML digests to the current manifest, checks the first closing session and compares all other records except NVRAM. Two fresh manifests must agree. No seal writes or authorization changes. This does not authenticate the cause of the rewrite or establish guest integrity. Keep generation 1 and all markers intact for separate recovery review. Do not repeat shutdown or run first-session recovery.

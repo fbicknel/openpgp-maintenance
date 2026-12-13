@@ -1,6 +1,7 @@
 #!/usr/bin/python3 -I
 """Unprivileged integrity worker for the disposable SafeStart-Test VM only."""
 import argparse
+from datetime import datetime
 import hashlib
 import importlib.util
 import json
@@ -115,9 +116,58 @@ def shutdown(expected):
     raise ValueError("Graceful shutdown timed out")
 
 
+def machine_time(raw):
+    require(b"<!DOCTYPE" not in raw and b"<!ENTITY" not in raw, "Unexpected XML declaration")
+    document = ET.fromstring(raw)
+    machines = [node for node in document if node.tag.rsplit("}", 1)[-1] == "Machine"]
+    require(len(machines) == 1 and machines[0].get("uuid") == "{" + UUID + "}"
+            and machines[0].get("name") == NAME, "Unexpected XML machine")
+    value = machines[0].get("lastStateChange", "")
+    require(re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", value)
+            and raw.count(b"lastStateChange") == 1, "Unexpected state timestamp")
+    datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ")
+    return value
+
+
+def check_rotation(previous, current, poweroff):
+    old = machine_time(previous)
+    new = machine_time(current)
+    require(re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]{1,9})?Z?",
+                         poweroff) and new == poweroff[:19] + "Z" and new > old,
+            "State timestamp does not match poweroff")
+    def attribute(value):
+        return f'lastStateChange="{value}"'.encode("ascii")
+    require(attribute(old) in previous and previous.replace(attribute(old), attribute(new), 1) == current,
+            "Configuration changed beyond lastStateChange")
+    return old, new
+
+
+def config_bytes(path):
+    initial = engine.stamp(engine.regular(path))
+    require(0 < initial[2] <= 1024 * 1024, "Unexpected configuration size")
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+        require(engine.stamp(os.fstat(stream.fileno())) == initial, "Configuration replaced")
+        raw = stream.read(initial[2] + 1)
+        require(len(raw) == initial[2] and engine.stamp(os.fstat(stream.fileno())) == initial,
+                "Configuration changed during read")
+    return raw
+
+
+def rotation():
+    info = engine.fields(vbox("showvminfo", UUID, "--machinereadable"))
+    require(info.get("name") == NAME and info.get("UUID") == UUID and info.get("VMState") == "poweroff",
+            "Expected inactive disposable VM")
+    root = HOME / "VirtualBox VMs" / NAME
+    previous = config_bytes(root / (NAME + ".vbox-prev"))
+    current = config_bytes(root / (NAME + ".vbox"))
+    old, new = check_rotation(previous, current, info.get("VMStateChangeTime", ""))
+    return {"previous": hashlib.sha256(previous).hexdigest(), "current": hashlib.sha256(current).hexdigest(),
+            "old_time": old, "new_time": new, "poweroff": info["VMStateChangeTime"]}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("inventory", "manifest", "check", "launch", "session", "shutdown"))
+    parser.add_argument("operation", choices=("inventory", "manifest", "check", "launch", "session", "shutdown", "rotation"))
     parser.add_argument("expected", nargs="?")
     args = parser.parse_args()
     try:
@@ -134,6 +184,8 @@ def main():
             result = shutdown(args.expected)
         elif args.expected is not None:
             raise ValueError("Unexpected argument")
+        elif args.operation == "rotation":
+            result = rotation()
         elif args.operation == "session":
             result = running()
         elif args.operation == "inventory":
