@@ -10,6 +10,7 @@ import pwd
 import re
 import subprocess
 import sys
+import time
 import xml.etree.ElementTree as ET
 
 sys.dont_write_bytecode = True
@@ -86,6 +87,10 @@ def launch(expected, *, check_only):
     subprocess.run(["/usr/bin/VBoxManage", "startvm", UUID, "--type", "headless"],
                    env=ENV, cwd=HOME, check=True, timeout=60,
                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return running()
+
+
+def running():
     info = engine.fields(vbox("showvminfo", UUID, "--machinereadable"))
     require(info.get("name") == NAME and info.get("UUID") == UUID
             and info.get("VMState") == "running" and info.get("vrde") == "off"
@@ -94,10 +99,26 @@ def launch(expected, *, check_only):
     return {"session": info["VMStateChangeTime"]}
 
 
+def shutdown(expected):
+    require(running()["session"] == expected, "Running session changed")
+    vbox("controlvm", UUID, "acpipowerbutton")
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        info = engine.fields(vbox("showvminfo", UUID, "--machinereadable"))
+        require(info.get("name") == NAME and info.get("UUID") == UUID, "VM identity changed")
+        if info.get("VMState") == "poweroff":
+            return candidate(HOME, progress=False)
+        require(info.get("VMState") in ("running", "stopping"), "Unexpected shutdown state")
+        if info["VMState"] == "running":
+            require(info.get("VMStateChangeTime") == expected, "Running session changed")
+        time.sleep(1)
+    raise ValueError("Graceful shutdown timed out")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("inventory", "manifest", "check", "launch"))
-    parser.add_argument("digest", nargs="?")
+    parser.add_argument("operation", choices=("inventory", "manifest", "check", "launch", "session", "shutdown"))
+    parser.add_argument("expected", nargs="?")
     args = parser.parse_args()
     try:
         account = pwd.getpwnam("safestart")
@@ -106,10 +127,15 @@ def main():
         require(HOME.resolve(strict=True) == HOME, "Noncanonical service home")
         require(account.pw_uid != 0, "Invalid service identity")
         if args.operation in ("check", "launch"):
-            require(re.fullmatch("[a-f0-9]{64}", args.digest or ""), "Missing manifest digest")
-            result = launch(args.digest, check_only=args.operation == "check")
-        elif args.digest is not None:
+            require(re.fullmatch("[a-f0-9]{64}", args.expected or ""), "Missing manifest digest")
+            result = launch(args.expected, check_only=args.operation == "check")
+        elif args.operation == "shutdown":
+            require(bool(args.expected), "Missing running session")
+            result = shutdown(args.expected)
+        elif args.expected is not None:
             raise ValueError("Unexpected argument")
+        elif args.operation == "session":
+            result = running()
         elif args.operation == "inventory":
             result = collect("test", HOME)
             result["files"] = [str(p) for p in result["files"]]

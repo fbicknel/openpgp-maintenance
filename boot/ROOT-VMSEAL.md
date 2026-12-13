@@ -79,3 +79,24 @@ After source review and 20 passing suites, keep the disposable VM powered off, c
 Expect two successes with unmount and unchanged poweroff state. Confirm rejection with an added disposable file and successful recheck after removing only that file. Do not run start during this checkpoint. Plan a separate supervised launch with shutdown and recovery procedures before consuming the sole disposable baseline.
 
 No new operator grants, original VM changes or console privileges. Tests simulate VirtualBox and USB operations. Actual session timestamp format, FAT durability and launch behavior need physical qualification. The lock coordinates gateway operations only. Rehashing narrows the final race but cannot prevent concurrent external changes. Global VirtualBox configuration, compromised service accounts, media rollback, console coordination, controlled shutdown, resealing and interrupted transition recovery remain open.
+
+## Disposable shutdown and generation advancement
+
+PR #48 merged at c735866. Owner reported 20/20 suites, successful verification, added-file rejection with exit 1, and a successful check-start after restoration with unmount and exit 0. No managed launch or active session qualified yet.
+
+The administrator-only check-shutdown operation compares the service worker's running session with the active marker and the sealed manifest digest on a read-only mount. It gives no reusable authorization. Shutdown repeats the checks under the root lock, adds an exclusive closing marker and rechecks the running session in the service worker before requesting ACPI shutdown. Only SafeStart-Test is eligible. No forced poweroff or fallback to already inactive state. The guest must respond to the power button. The worker polls for up to 60 seconds subject to the existing subprocess timeouts.
+
+After confirmed poweroff, two independent manifest collections must agree. For this diskless prototype only NVRAM contents and size may change. Investigate any additional changes, including VirtualBox configuration rewrites, before considering any policy adjustment. The first successful shutdown advances the original format-1 seal (implicit generation 1) to format 2, generation 2. The original enrollment time is retained. Generation numbers alone cannot detect media rollback.
+
+The coordinator syncs and checks the pending record before replacing seal.json, then syncs the directory and checks the replacement before removing transition markers, closing last. Extra files block startup. After replacement the old seal may no longer exist. A late error may leave a completed generation even when the command fails. Preserve the medium and inspect VM, mount, marker and generation state before recovery. Never delete markers to force a retry. Real FAT interruption behavior and recovery remain unqualified.
+
+### First owner checkpoint for shutdown
+
+After review, merge and 21 passing suites, install both programs as in the startup checkpoint. With the VM still powered off, viewer closed and VMSEAL inserted and unmounted, run these commands individually.
+
+    sudo /usr/local/libexec/safestart-root-test-seal check-shutdown
+    echo $?
+    sudo /usr/local/libexec/safestart-root-test-seal verify
+    echo $?
+
+Expect refusal (exit 1) because there is no running session, then successful unchanged verification (exit 0). Worker diagnostics are suppressed by the coordinator. Confirm poweroff and unmounted media independently. Defer real startup until a separate supervised recovery plan is ready. A future live qualification must check the session, ACPI behavior, next generation and subsequent verification. Keep the viewer closed during transitions. No changes to console authority, sudoers, original VMs or their seals.
