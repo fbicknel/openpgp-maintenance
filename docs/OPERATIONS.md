@@ -211,3 +211,59 @@ damaged copies. Test interruption and incorrect credentials on expendable
 fixtures. Require an independent cold restore of A before allowing B to be
 updated with the same verified candidate. Any failure leaves B untouched.
 Then cold-restore B alone. A RAM preview cannot satisfy those requirements.
+
+## Phase V • Drive 1 update and cold restore (p59)
+
+For the disposable kit after both p56 cold restores and a successful p58
+preview. Preserve the original photograph. Leave drive 2, production media
+and tokens disconnected throughout. There is no command for updating drive 2.
+
+**Stage once.** On the reviewed workstation checkout, attach only locked,
+unmounted test drive 1. Run `bash stage-backup-tool.sh 1 update`. Verify
+the serial, approve adding p59 to GPG-VERIFY and retain its independent
+SHA256. Require verified unmount before moving the drive.
+
+**Each boot.** Use the verified offline rescue and isolation procedure above,
+skip mounting installed systems, confirm /tmp is tmpfs and identify drive 1.
+Copy from the public partition on a read-only loop. Stop at any error.
+
+    mkdir -m 700 /tmp/v
+    mount -o loop,ro,noload,nodev,nosuid,noexec LABEL=GPG-VERIFY /tmp/v
+    cp /tmp/v/{0.1.4/ceremony.sh,p59} /tmp/
+    umount /tmp/v
+    sha256sum /tmp/{ceremony.sh,p59}
+
+Check both full digests against the independent 0.1.4 trust record and staging
+reference. Run `bash /tmp/ceremony.sh` once. Require diagnostic success, exit
+0 and clean unmount and loop release. Check the rescue date before renewal.
+
+**First boot.** Run `bash /tmp/p59 update`. Unlock drive 1 for reading.
+Compare the four fingerprints and digest to the original photo before MATCH.
+The tool verifies the old ciphertext, renews only signing expiration in RAM
+and exercises a separate copy of the export. Use the rehearsal passphrase.
+Check the UTC date and photograph the entire NEW reference including the
+dated directory, fingerprints and digest. Keep both photographs independently.
+Only then type SAVE 1. Expect two more LUKS unlocks for writing and readback.
+
+The tool rechecks the disk, original manifest and directory layout. It adds
+a pending directory, verifies its contents, syncs and renames without replacement
+to rehearsal-2-YYYYMMDD. It relocks, reopens read-only and compares both sets.
+Require final PASS and exit 0. Record readback separately. Remove drive 1
+after relock and power off fully. Readback alone does not qualify recovery.
+
+**Second boot.** Repeat the per-boot procedure with drive 1 alone. Run
+`bash /tmp/p59 restore`. The drive is read-only and relocked before import.
+Compare ORIGINAL to the first photograph and the dated reference to the new
+photograph before each MATCH. Require original ciphertext recovery, signing,
+authentication, certification, revocation test, final PASS and exit 0.
+Record results, remove the closed drive and power off. Stop here.
+
+**Failure or interruption.** Stop on any mismatch, failed unlock, unexpected
+prompt, missing PASS or cleanup error. Check mappings and mounts before removal.
+Preserve both photos and all on-disk entries. Never retry an uncertain write,
+remove pending data, reinitialize media or change drive 2. A completed rename
+with uncertain readback needs read-only inspection. If a partial directory
+remains the tool refuses further operations. Preserve drive 2 as the separate
+recovery copy. Two directories on one filesystem share the risk of media loss.
+CI simulates interruption and failed unlock. It cannot establish physical
+power-loss behavior, hardware identity, passphrase prompts or cold boot.

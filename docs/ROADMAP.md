@@ -46,7 +46,7 @@ Production credentials and hardware tokens remain out of scope.
 - Suspend custom ISO construction, disposable VM experiments, Ansible, SafeStart and VMSEAL. No VM or lifecycle seal is required for this path. Preserve the existing work, machines, host policies and media pending a separate retirement decision.
 - Reopen an infrastructure project only for an observed failure that prevents the next milestone. Document the simpler alternatives considered and the test that would settle the question.
 
-## Phase V checkpoint • preview awaiting qualification
+## Phase V checkpoint • signing renewal preview passed
 
 The first increment rehearses signing expiration renewal and old ciphertext
 recovery in RAM only. See the [operator card](OPERATIONS.md#phase-v--signing-renewal-preview-p58).
@@ -54,3 +54,16 @@ Generation one remains the only qualified generation. No generation-two media
 writes are implemented. The Ubuntu owner repeated the Phase IV suite with
 another disposable identity and again saw Bad secret key at first restored
 decryption (25/26). Keep this failure open independently of rescue results.
+
+**2026-12-13, p58.** Owner reported PASS on the offline rescue laptop for
+the read-only two-drive preview, including renewed signing expiration and
+old ciphertext recovery. CI passed 27/27. Ubuntu passed 25/27. Renewal also
+failed decrypting the original after import, before renewal. Keep both
+workstation failures open. No checks have been relaxed.
+
+**p59 pending hardware qualification.** [Drive 1 update and cold restore](OPERATIONS.md#phase-v--drive-1-update-and-cold-restore-p59)
+are separate operator decisions. Keep drive 2 disconnected and preserve its
+generation one. Record write/readback and cold recovery independently. Only
+after both pass should a later increment copy the exact verified generation
+to drive 2. Never regenerate a second candidate to do that. Production
+credentials, tokens and retirement of old copies remain outside this step.
