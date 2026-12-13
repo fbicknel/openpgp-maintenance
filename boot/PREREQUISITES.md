@@ -90,4 +90,21 @@ The acceptance cold-boot wrapper requires existing VirtualBox CLI and known expe
 Grouped lifecycle commands require GNU Make (MAKECMDGOALS), Bash, VirtualBox CLI (showvminfo, controlvm acpipowerbutton/savestate, startvm), and coreutils sleep. ACPI shutdown depends on the guest responding to the virtual power button. The previously qualified acceptance startup wrapper remains responsible for verified ISO attachment. Actual state transitions and graceful shutdown behavior require real VM acceptance; mock tests exercise parsing and guards without requiring VirtualBox.
 
 
-SafeStart VMSEAL mount checks require host Python 3, util-linux lsblk/findmnt (JSON output including mountpoints, major/minor and filesystem root) and UDisks2 udisksctl with existing local authorization. No root fallback or formatting. Device UUID/label/USB transport and actual mount options are checked; real mount behavior must be qualified on Ubuntu before enrollment. Mock fixture requires no physical USB.
+Legacy unprivileged SafeStart checks (blocked by current VMSEAL policy) require host Python 3, util-linux lsblk/findmnt (JSON output including mountpoints, major/minor and filesystem root) and UDisks2 udisksctl with existing local authorization. No root fallback or formatting. Device UUID/label/USB transport and actual mount options are checked; real mount behavior must be qualified on Ubuntu before enrollment. Mock fixture requires no physical USB.
+
+## Planned chapter — Reproducing a SafeStart Linux host
+
+The [qualification log](ROOT-VMSEAL.md) records experiments on one workstation. A checkout alone cannot reproduce its configuration. Maintain a private, reviewed installation record for each host and keep machine-specific values out of portable examples.
+
+### Installation documentation
+
+- Inventory packages, sources, versions and executable locations. Include virtualization, service accounts, permissions, installed components and runtime state that must be recreated after reboot.
+- Document device-specific udev and Polkit configuration, rule ordering, activation, verification and rollback. Explain desktop automount behavior separately from authorization and raw device permissions. Preserve unrelated removable media behavior.
+- Record local configuration changes alongside each development increment. Identify hard-coded assumptions and distinguish host requirements from build guest and offline runtime requirements.
+
+### Distribution qualification
+
+1. Start from a clean installation for each proposed Linux distribution and release. Map package names, desktop services, filesystem support and mandatory access controls. Document supported alternatives where needed.
+2. Provide a read-only preflight. Report missing or unsafe prerequisites before enrollment or startup. Exercise missing dependencies and conflicting policy, repeat installation and reboot.
+3. Use disposable hardware to verify policy after reinsertion, including denied unauthorized access, expected authorized operations and cleanup. Check unrelated media separately.
+4. Run regressions and disposable end-to-end acceptance. Record results separately in a support matrix by distribution, release, desktop and package versions. Keep untested combinations pending. A successful build guest does not qualify its host distribution.
