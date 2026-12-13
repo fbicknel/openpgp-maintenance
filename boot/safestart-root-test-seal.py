@@ -1,0 +1,229 @@
+#!/usr/bin/python3 -I
+"""Administrator-only enrollment and verification for disposable SafeStart-Test."""
+import argparse
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from importlib.machinery import SourceFileLoader
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import selectors
+import stat
+import subprocess
+import sys
+import time
+
+sys.dont_write_bytecode = True
+NAME = "SafeStart-Test"
+UUID = "ec9e8a7a-30b8-4435-b595-37b49e82d4a6"
+ISO = "/var/lib/safestart/test-boot.iso"
+ISO_SHA = "9630245662b42dfe188a1e843560e0584c2516ca0e3e48a0a58f3ecc258efc0f"
+ROOT = Path("/var/lib/safestart/VirtualBox VMs/SafeStart-Test")
+STORE = "safestart-v1"
+GROUP = "test"
+MAX = 1024 * 1024
+FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+WORKER = "/usr/local/libexec/safestart-worker/safestart-test-worker"
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def load_usb():
+    path = "/usr/local/libexec/safestart-root-usb"
+    loader = SourceFileLoader("root_usb", path)
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+def unique(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, "Duplicate JSON key")
+        result[key] = value
+    return result
+
+
+def decode(payload):
+    require(0 < len(payload) <= MAX, "Invalid JSON payload size")
+    return json.loads(payload, object_pairs_hook=unique)
+
+
+def validate(m):
+    require(isinstance(m, dict) and set(m) == {"format", "name", "uuid", "state", "slots", "files"}
+            and type(m["format"]) is int and m["format"] == 1
+            and m["name"] == NAME and m["uuid"] == UUID and m["state"] == "poweroff"
+            and m["slots"] == {"SATA-0-0": ISO}
+            and isinstance(m["files"], list) and 3 <= len(m["files"]) <= 4096,
+            "Invalid disposable manifest")
+    paths = []
+    for row in m["files"]:
+        require(isinstance(row, dict) and set(row) == {"path", "size", "sha256"}
+                and isinstance(row["path"], str) and 0 < len(row["path"]) <= 4096
+                and type(row["size"]) is int and 0 <= row["size"] < 2**63
+                and isinstance(row["sha256"], str) and re.fullmatch(r"[0-9a-f]{64}", row["sha256"]),
+                "Invalid manifest file record")
+        p = Path(row["path"])
+        require(str(p) == row["path"] and ".." not in p.parts
+                and not any(ord(c) < 32 or ord(c) == 127 for c in row["path"])
+                and (str(p) == ISO or (p.is_relative_to(ROOT) and p != ROOT)),
+                "Unexpected manifest file path")
+        if str(p) == ISO:
+            require(row["sha256"] == ISO_SHA and row["size"] == 943695872,
+                    "Unexpected disposable ISO digest or size")
+        paths.append(str(p))
+    require(paths == sorted(set(paths)) and {ISO, str(ROOT / (NAME + ".vbox")),
+            str(ROOT / (NAME + ".nvram"))} <= set(paths), "Missing, duplicate or unordered file paths")
+    return m
+
+
+def candidate():
+    # Root never opens VM paths. The only data channel is bounded JSON.
+    args = ["/usr/sbin/runuser", "-u", "safestart", "--", WORKER, "manifest"]
+    env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "HOME": "/root"}
+    deadline = time.monotonic() + 120
+    with subprocess.Popen(args, env=env, cwd="/", stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as proc:
+        try:
+            data = bytearray()
+            with selectors.DefaultSelector() as sel:
+                sel.register(proc.stdout, selectors.EVENT_READ)
+                while True:
+                    remaining = deadline - time.monotonic()
+                    require(remaining > 0 and sel.select(remaining), "Worker output timed out")
+                    block = os.read(proc.stdout.fileno(), min(65536, MAX + 1 - len(data)))
+                    if not block:
+                        break
+                    data.extend(block)
+                    require(len(data) <= MAX, "Worker output exceeded limit")
+            require(proc.wait(timeout=max(0.1, deadline - time.monotonic())) == 0,
+                    "Integrity worker failed; run its manifest command separately for diagnostics")
+            return validate(decode(data))
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+
+
+@contextmanager
+def directory(parent, name=None):
+    fd = os.open(parent, FLAGS) if name is None else os.open(name, FLAGS, dir_fd=parent)
+    try:
+        info = os.fstat(fd)
+        require(info.st_uid == 0 and info.st_gid == 0 and stat.S_IMODE(info.st_mode) == 0o700
+                and (name is None or info.st_dev == os.fstat(parent).st_dev),
+                "Unsafe seal directory")
+        yield fd
+    finally:
+        os.close(fd)
+
+
+def exists(folder, name):
+    try:
+        os.stat(name, dir_fd=folder, follow_symlinks=False)
+        return True
+    except FileNotFoundError:
+        return False
+
+
+def record_for(m):
+    return {"seal_format": 1, "device_uuid": "34FF-FD62", "group": GROUP,
+            "enrolled_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "manifest": m}
+
+
+def read(folder):
+    require(set(os.listdir(folder)) == {"seal.json"}, "Incomplete or unexpected seal directory")
+    fd = os.open("seal.json", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=folder)
+    with os.fdopen(fd, "rb") as stream:
+        info = os.fstat(stream.fileno())
+        require(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and info.st_gid == 0
+                and stat.S_IMODE(info.st_mode) == 0o600 and info.st_dev == os.fstat(folder).st_dev
+                and 0 < info.st_size <= MAX, "Invalid seal file")
+        data = stream.read(MAX + 1)
+        require(len(data) == info.st_size, "Seal size changed")
+    result = decode(data)
+    require(isinstance(result, dict) and set(result) == {"seal_format", "device_uuid", "group",
+            "enrolled_utc", "manifest"} and type(result["seal_format"]) is int
+            and result["seal_format"] == 1 and result["device_uuid"] == "34FF-FD62"
+            and result["group"] == GROUP, "Invalid disposable seal")
+    require(isinstance(result["enrolled_utc"], str)
+            and datetime.fromisoformat(result["enrolled_utc"]).utcoffset() == timezone.utc.utcoffset(None),
+            "Invalid seal timestamp")
+    validate(result["manifest"])
+    return result
+
+
+def enroll(target, m):
+    validate(m)
+    record = record_for(m)
+    payload = (json.dumps(record, indent=2, sort_keys=True) + "\n").encode()
+    require(len(payload) <= MAX, "Seal exceeds maximum size")
+    with directory(target) as root, directory(root, STORE) as store:
+        require(not exists(store, GROUP), "Existing or incomplete disposable enrollment; refusing overwrite")
+        os.mkdir(GROUP, mode=0o700, dir_fd=store)
+        os.fsync(store)
+        with directory(store, GROUP) as folder:
+            fd = os.open(".pending", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                         0o600, dir_fd=folder)
+            with os.fdopen(fd, "wb") as output:
+                output.write(payload)
+                output.flush()
+                os.fsync(output.fileno())
+            require(not exists(folder, "seal.json"), "Unexpected seal appeared")
+            os.rename(".pending", "seal.json", src_dir_fd=folder, dst_dir_fd=folder)
+            os.fsync(folder)
+            require(read(folder) == record, "Seal readback mismatch")
+
+
+def verify(target, m):
+    validate(m)
+    with directory(target) as root, directory(root, STORE) as store, directory(store, GROUP) as folder:
+        record = read(folder)
+    expected = record["manifest"]
+    if expected != m:
+        old = {row["path"]: row for row in expected["files"]}
+        new = {row["path"]: row for row in m["files"]}
+        for key in sorted(old.keys() | new.keys()):
+            if key not in old:
+                print("ADDED: " + key, file=sys.stderr)
+            elif key not in new:
+                print("MISSING: " + key, file=sys.stderr)
+            elif old[key] != new[key]:
+                print("CHANGED: " + key, file=sys.stderr)
+        raise ValueError("Disposable VM seal mismatch")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("operation", choices=("enroll", "verify"))
+    parser.add_argument("--confirm", choices=("TRUST-DISPOSABLE-BASELINE",))
+    args = parser.parse_args()
+    try:
+        require(os.getuid() == 0 and os.geteuid() == 0, "Administrator execution required")
+        require((args.confirm is not None) == (args.operation == "enroll"),
+                "Enrollment requires --confirm TRUST-DISPOSABLE-BASELINE; verification takes no confirmation")
+        usb = load_usb()
+        with usb.locked():
+            print("Generating disposable integrity manifest as safestart...", flush=True)
+            m = candidate()
+            with usb.mounted("rw" if args.operation == "enroll" else "ro") as target:
+                if args.operation == "enroll":
+                    enroll(target, m)
+                else:
+                    verify(target, m)
+            print("PASS: disposable seal " + ("enrolled" if args.operation == "enroll" else "verified")
+                  + "; VMSEAL unmounted.")
+    except (OSError, ValueError, KeyError, TypeError, RecursionError, subprocess.SubprocessError) as exc:
+        print("FAIL: " + str(exc), file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

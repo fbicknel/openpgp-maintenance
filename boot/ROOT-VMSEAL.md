@@ -40,3 +40,21 @@ After reviewing merged code and 18 suites, close the viewer after issuing powero
     sudo -H -u safestart /usr/local/libexec/safestart-worker/safestart-test-worker manifest
 
 VMSEAL may remain physically removed. A root invocation must fail. Actual VirtualBox metadata and XML layout may differ from fixture; diagnose any rejection without relaxing checks blindly. Root coordinator with bounded validated worker outputs, protected seal storage, startup consumption, controlled poweroff and recovery remains to be implemented.
+
+
+## Disposable root enrollment and verification
+
+PR #45 merged at 7ec9b82; owner reports 18/18 suites and actual installed worker inventory/manifest success. Six files including NVRAM, .vbox, .vbox-prev, two residual VRDE PEM files and Prototype 4 ISO. ISO size 943695872 bytes and expected digest matched, hashed in 1.19 seconds. Disposable VM powered off. No private key content exported; only file digests.
+
+The root-only coordinator in safestart-root-test-seal.py invokes the installed worker via absolute runuser path, bounds JSON stdout to 1 MiB and 120 seconds, rejects invalid/duplicate fields, constrains paths lexically and independently checks expected ISO digest and size. Root never opens VM files. Worker diagnostics are suppressed at the root boundary; invoke worker separately as safestart if needed. It uses the installed root USB helper and lock, and reserves only safestart-v1/test on VMSEAL, requiring the existing store directory. Enrollment is explicitly confirmed, exclusive, fsynced and read back; existing or partial enrollment is never overwritten. Verification is read-only and reports added/missing/changed file records. Existing build/acceptance records are not touched.
+
+After reviewing merged source and 19 suites, install as root:
+
+    sudo install -o root -g root -m 0755 boot/safestart-root-test-seal.py /usr/local/libexec/safestart-root-test-seal
+
+With the disposable VM powered off and VMSEAL present/unmounted:
+
+    sudo /usr/local/libexec/safestart-root-test-seal enroll --confirm TRUST-DISPOSABLE-BASELINE
+    sudo /usr/local/libexec/safestart-root-test-seal verify
+
+Enrollment explicitly trusts the current disposable VM files, not a production release or proof of isolation. Do not repeat enrollment if it fails after reserving the directory; investigate first. No sudoers changes, startup or resealing operations yet. Original VMs stay inactive. Root-only record checks are mocked for ownership in the non-root fixture; actual FAT and worker subprocess behavior need owner qualification. Global VirtualBox settings, service-account compromise, external administrative actions, recovery and lifecycle race controls remain unresolved. Worker timeout fails the operation; it is not a guarantee of terminating every descendant process.
