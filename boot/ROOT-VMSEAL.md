@@ -100,3 +100,17 @@ After review, merge and 21 passing suites, install both programs as in the start
     echo $?
 
 Expect refusal (exit 1) because there is no running session, then successful unchanged verification (exit 0). Worker diagnostics are suppressed by the coordinator. Confirm poweroff and unmounted media independently. Defer real startup until a separate supervised recovery plan is ready. A future live qualification must check the session, ACPI behavior, next generation and subsequent verification. Keep the viewer closed during transitions. No changes to console authority, sudoers, original VMs or their seals.
+
+## Recovery inspection checkpoint
+
+PR #49 merged at 870e1eb. Owner reported 21/21 suites, check-shutdown worker refusal (exit 1), an initial missing or ambiguous device error, then successful verification and unmount (exit 0). The generic worker error alone does not establish the reason for refusal. Managed launch, ACPI response, physical resealing and interrupted media recovery remain unqualified.
+
+See the [disposable recovery procedure](SAFESTART-RECOVERY.md). After review and 22 passing suites, update only the root coordinator. Keep SafeStart-Test powered off and VMSEAL inserted and unmounted.
+
+    sudo install -o root -g root -m 0755 boot/safestart-root-test-seal.py /usr/local/libexec/safestart-root-test-seal
+    sudo /usr/local/libexec/safestart-root-test-seal inspect
+    echo $?
+    sudo /usr/local/libexec/safestart-root-test-seal verify
+    echo $?
+
+Run individually. Expect seal-only, generation 1, only seal.json, zero unexpected entries, successful verification and both exits 0 with unmount. Stop on any discrepancy. Do not manufacture interruption markers on physical media. Real startup remains a separate checkpoint.
