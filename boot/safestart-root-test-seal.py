@@ -403,9 +403,36 @@ def recover_first(usb, *, check_only):
             usb.same(before, usb.identify())
 
 
+def check_first_rotation(usb):
+    fresh = candidate()
+    proof = worker("rotation")
+    require(isinstance(proof, dict) and set(proof) == {"previous", "current", "old_time", "new_time", "poweroff"}
+            and proof["old_time"] == "2026-12-12T03:26:00Z"
+            and proof["new_time"] == "2026-12-13T02:45:26Z"
+            and proof["poweroff"] == "2026-12-13T02:45:26.000000000",
+            "Unexpected first shutdown evidence")
+    with usb.mounted("ro") as target:
+        with directory(target) as root, directory(root, STORE) as store, directory(store, GROUP) as folder:
+            record, _ = active(folder, FIRST_SESSION, closing=True)
+            require(record["seal_format"] == 1, "Expected original enrollment")
+    old = {row["path"]: row for row in record["manifest"]["files"]}
+    new = {row["path"]: row for row in fresh["files"]}
+    cfg = str(ROOT / (NAME + ".vbox"))
+    prev = cfg + "-prev"
+    nvram = str(ROOT / (NAME + ".nvram"))
+    require(old.keys() == new.keys() and prev in old, "Inventory changed")
+    require(new[prev]["sha256"] == old[cfg]["sha256"] == proof["previous"]
+            and new[prev]["size"] == old[cfg]["size"] == new[cfg]["size"]
+            and new[cfg]["sha256"] == proof["current"] != proof["previous"],
+            "Rotation does not match sealed configuration")
+    require(all(old[path] == new[path] for path in old if path not in (cfg, prev, nvram)),
+            "Other sealed files changed")
+    require(candidate() == fresh, "Manifest changed during inspection")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("check-first-session", "recover-first-session",
+    parser.add_argument("operation", choices=("check-first-rotation", "check-first-session", "recover-first-session",
                                                "inspect", "enroll", "verify", "check-start", "start", "check-shutdown", "shutdown"))
     parser.add_argument("--confirm", choices=("TRUST-DISPOSABLE-BASELINE", "WITNESSED-FIRST-LAUNCH"))
     args = parser.parse_args()
@@ -416,6 +443,10 @@ def main():
         require(args.confirm == confirmations.get(args.operation), "Missing or unexpected confirmation")
         usb = load_usb()
         with usb.locked():
+            if args.operation == "check-first-rotation":
+                check_first_rotation(usb)
+                print("PASS: sealed configuration rotation and poweroff timestamp matched; no write; VMSEAL unmounted.")
+                return 0
             if args.operation in ("check-first-session", "recover-first-session"):
                 check = args.operation == "check-first-session"
                 recover_first(usb, check_only=check)
