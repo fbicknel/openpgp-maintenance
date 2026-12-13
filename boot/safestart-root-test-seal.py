@@ -329,9 +329,45 @@ def shutdown(usb, *, check_only):
             return publish(folder, old, fresh)
 
 
+def inspect_folder(folder):
+    # Report only fixed names and validated metadata, never raw media contents.
+    entries = set(os.listdir(folder))
+    known = {"seal.json", "starting.json", "active.json", "closing.json", ".pending"}
+    report = {"state": "review-required", "entries": sorted(entries & known),
+              "unexpected_entries": len(entries - known), "generation": None}
+    try:
+        record = baseline(folder)
+        report["generation"] = record.get("generation", 1)
+        if entries == {"seal.json"}:
+            report["state"] = "seal-only"
+        elif entries == {"seal.json", "starting.json"}:
+            digest = hashlib.sha256(json.dumps(record["manifest"], sort_keys=True).encode()).hexdigest()
+            require(read_json(folder, "starting.json") == {
+                "phase": "starting", "manifest_sha256": digest, "session": None},
+                "Invalid startup marker")
+            report["state"] = "starting"
+        elif entries in ({"seal.json", "starting.json", "active.json"},
+                         {"seal.json", "starting.json", "active.json", "closing.json"}):
+            closing = "closing.json" in entries
+            marker = read_json(folder, "active.json")
+            require(isinstance(marker, dict), "Invalid active marker")
+            session = session_time({"session": marker.get("session")})
+            active(folder, session, closing=closing)
+            report.update(state="closing" if closing else "active", recorded_session=session)
+    except (ValueError, KeyError, TypeError, RecursionError, FileNotFoundError):
+        report["state"] = "review-required"
+    return report
+
+
+def inspect_seal(usb):
+    with usb.mounted("ro") as target:
+        with directory(target) as root, directory(root, STORE) as store, directory(store, GROUP) as folder:
+            return inspect_folder(folder)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("enroll", "verify", "check-start", "start", "check-shutdown", "shutdown"))
+    parser.add_argument("operation", choices=("inspect", "enroll", "verify", "check-start", "start", "check-shutdown", "shutdown"))
     parser.add_argument("--confirm", choices=("TRUST-DISPOSABLE-BASELINE",))
     args = parser.parse_args()
     try:
@@ -340,6 +376,11 @@ def main():
                 "Enrollment requires --confirm TRUST-DISPOSABLE-BASELINE; other operations take no confirmation")
         usb = load_usb()
         with usb.locked():
+            if args.operation == "inspect":
+                report = inspect_seal(usb)
+                print(json.dumps(report, sort_keys=True))
+                print("VMSEAL unmounted. Media inspection only. VM state and integrity unchecked.")
+                return 0 if report["state"] in ("seal-only", "active") else 2
             if args.operation in ("check-shutdown", "shutdown"):
                 check = args.operation == "check-shutdown"
                 generation = shutdown(usb, check_only=check)
