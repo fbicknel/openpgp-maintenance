@@ -73,3 +73,32 @@ For physical replacement, prepare and independently verify C first. Keep the ori
 - Operational exports, YubiKey provisioning and independent verification of each token.
 - Annual subkey renewal, five-year primary renewal, loss and disaster recovery.
 - Sanitized inventory, release approval and media retirement. Never record passphrases, PINs, private keys or revocation material in the report.
+
+## Current checkpoint — verification media and disposable identity
+
+PR #54 owner reported 24 passing suites and successful initialization and read-only reopening of both test drives. No production keys or backups are required. The public-directory check and the disposable identity are separate operator steps. The script announces each operation. Stop on failure and preserve the error, never the passphrase.
+
+On the trusted workstation use the idle test drive, with both partitions unmounted and its container locked. For drive 1 run `bash stage-backup-tool.sh 1 rehearse` from the clean reviewed checkout. Use 2 instead if appropriate. Confirm the serial before accepting the public write. Keep the displayed digest for independent comparison. This adds p55 alongside the release and leaves p54 unchanged.
+
+On the still isolated laptop use the [transfer procedure](BACKUP-PREP.md) with p55 and a fresh /tmp/r. Confirm the public partition with lsblk first. For sdb1 and an existing empty /tmp/v, run individually:
+
+    mount -o ro,noload,noexec,nodev,nosuid /dev/sdb1 /tmp/v
+    cp /tmp/v/p55 /tmp/r
+    umount /tmp/v
+    sha256sum /tmp/r
+
+Compare all digits with the reviewed workstation copy before running. Use this one RAM copy for the unchanged session. The following checks compare the five files inside the 0.1.4 directory against the retained record. They do not check historical versions or unlock either container.
+
+    bash /tmp/r 1
+
+After PASS and unmount, exchange the test drives, leaving the Samsung boot drive attached.
+
+    bash /tmp/r 2
+
+After both passes and successful unmount, remove the test drive. With only the boot medium attached, run once:
+
+    bash /tmp/r new
+
+Choose a nonempty disposable passphrase distinct from the LUKS passphrases and all real credentials. Keep it available privately for later recovery. GnuPG may prompt repeatedly. The fixed test identity has a five-year Ed25519 certification key and one-year signing, encryption and authentication subkeys. The script checks secret key roles and curves, signs and verifies a challenge, and verifies encryption and decryption. Authentication and certification challenge tests remain for recovery qualification.
+
+Retain the four public fingerprints independently. Keep /tmp/gpg-rehearsal private in RAM for the next supervised step. An existing workspace is never replaced. A reboot loses this identity. No backup has yet been created. Do not import real keys or upload the workspace. The initial cold-boot qualification remains outstanding.

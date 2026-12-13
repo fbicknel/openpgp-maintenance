@@ -3,14 +3,18 @@
 set -euo pipefail
 export LC_ALL=C
 die() { echo "STOP: $*" >&2; exit 1; }
-[[ $# == 1 && $EUID != 0 ]] || die 'Usage as ordinary user: bash stage-backup-tool.sh 1|2'
+[[ ( $# == 1 || $# == 2 ) && $EUID != 0 ]] || die 'Usage as ordinary user: bash stage-backup-tool.sh 1|2 [rehearse]'
 case "$1" in
     1) uuid=7a194d33-0374-4182-8b91-7ed94302c485; serial=1120511247854140386 ;;
     2) uuid=9bb5b0f6-5d79-4771-8476-bc7e6dc383fc; serial=2990651495650493218 ;;
     *) die 'Select drive 1 or 2' ;;
 esac
 cd "$(dirname "$0")"
-file=prepare-backup.sh
+case ${2-prepare} in
+    prepare) file=prepare-backup.sh; dest=p54 ;;
+    rehearse) file=rehearse.sh; dest=p55 ;;
+    *) die 'Unknown tool' ;;
+esac
 [[ -f $file && ! -L $file ]] || die 'Expected reviewed script'
 bash -n "$file"
 digest=$(sha256sum < "$file" | cut -d' ' -f1)
@@ -30,7 +34,7 @@ identify() {
 }
 identify
 original="$device/$seq"
-echo "Add /p54 to public GPG-VERIFY on $device, serial $serial"
+echo "Add /$dest to public GPG-VERIFY on $device, serial $serial"
 read -r -p 'Type yes to add this file: ' answer
 [[ $answer == yes ]] || die 'Cancelled'
 identify
@@ -41,14 +45,16 @@ cleanup() {
     rmdir "$mnt" || exit 1
 }
 trap cleanup EXIT
+echo "Writing $file to /$dest on the public partition only..."
 sudo mount -t ext4 -o rw,nodev,nosuid,noexec "$device" "$mnt"
-sudo dd of="$mnt/p54" conv=excl,fsync status=none < "$file"
+sudo dd of="$mnt/$dest" conv=excl,fsync status=none < "$file"
 sudo umount "$mnt"
 identify
 [[ $device/$seq == "$original" ]] || die 'Device changed'
+echo "Checking the copy on a read-only mount..."
 sudo mount -t ext4 -o ro,noload,nodev,nosuid,noexec "$device" "$mnt"
-actual=$(sudo sha256sum "$mnt/p54" | cut -d' ' -f1)
+actual=$(sudo sha256sum "$mnt/$dest" | cut -d' ' -f1)
 [[ $actual == "$digest" ]] || die 'Readback failed'
 sudo umount "$mnt"
-echo "PASS: /p54 verified and unmounted. Compare all 64 digits on the offline laptop."
+echo "PASS: /$dest verified and unmounted. Compare all 64 digits on the offline laptop."
 echo "$digest"
