@@ -116,12 +116,14 @@ Gather these items before starting. The current setup uses two laptops and four 
 | Packed | Quantity | Equipment | When needed |
 |---|---:|---|---|
 | [ ] | 1 | Connected laptop with power supply and virtualization support | Build, test and prepare media |
-| [ ] | 1 | Separate laptop with power supply, compatible boot support and a way to isolate networking | Offline rehearsal and ceremony |
+| [ ] | 1 | Separate laptop with power supply, a bootable USB 3.1 or faster port matching the boot drive (recommended) and a way to isolate networking | Offline rehearsal and ceremony |
 | [ ] | 1 | VMSEAL USB drive | SafeStart host integrity checks only. Keep it out of guests. |
-| [ ] | 1 | Boot and toolkit USB drive (GPG-TOOLKIT) | Boot and supply the authenticated toolkit |
+| [ ] | 1 | AlmaLinux boot and toolkit USB drive (GPG-TOOLKIT) | Boot and supply the authenticated toolkit |
 | [ ] | 2 | Individually distinguishable verification drives (GPG-VERIFY 1 and 2) | Prepare both, one at a time. Select one for a rehearsal. |
 | [ ] | 1 | Independently printed trust record for the selected release | Offline verification |
 | [ ] | As needed | Labels, compatible adapters and enough USB ports for simultaneous use | Check the physical layout before deployment |
+
+**Drive recommendations.** Choose a fast USB 3.1 or better drive with enough space for the AlmaLinux image, toolkit and future growth. Use the matching high-speed port on the offline laptop. Small USB 2.0 drives are sufficient for VMSEAL and the two verification drives, provided each fits its full partition layout.
 
 See [media deployment](../docs/MEDIA-DEPLOYMENT.md) and [offline rehearsal](../docs/CEREMONY.md) for connection order. Keep original master backups separate from disposable test media.
 
