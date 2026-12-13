@@ -65,3 +65,23 @@ For an unexpected file change, save any ADDED, MISSING or CHANGED diagnostics. I
     sudo -H -u safestart /usr/local/libexec/safestart-worker/safestart-test-worker manifest
 
 A candidate cannot establish trust. Only NVRAM differences are currently eligible during a successful managed shutdown. Investigate configuration rewrites, ISO mismatches and unexplained additions without changing the files. Keep the incident log private. For unresolved cases, quarantine the disposable environment and arrange a separately reviewed recovery or rebuild from independently verified inputs. Preserve the original seals. No in-place reconstruction, marker clearing or replacement enrollment is authorized by this procedure.
+
+## Temporary exception for the witnessed first launch
+
+The first managed launch returned a valid VirtualBox session without the trailing Z. The old coordinator rejected it after consuming startup and before writing active.json. Inspection confirmed generation 1 with only seal.json and starting.json. No marker contains proof of the launch time. The operator must be able to account for continuous custody, with no intervening restart, pause, restore, manual VM changes or competing operator. If uncertain, use the escalation branch above.
+
+Only for this incident, with viewer closed, media unmounted and VM still running, compare the current VM identity and exact VMStateChangeTime against the first observation in the incident log. Then run the read-only check.
+
+    sudo /usr/local/libexec/safestart-root-test-seal check-first-session
+    echo $?
+
+Require exit 0 and unmount. The check binds the original generation and matching startup marker to the operator's observation of the running session. It cannot independently establish launch provenance or verify a live VM against a powered-off manifest.
+
+Only after owner review and explicit confirmation of uninterrupted custody, run once.
+
+    sudo /usr/local/libexec/safestart-root-test-seal recover-first-session --confirm WITNESSED-FIRST-LAUNCH
+    echo $?
+
+The coordinator repeats the checks, compares the records across mounts and exclusively adds active.json. No VM transition or new baseline occurs. If any step fails, stop and inspect again, even if the write appeared to fail. A late error may leave active.json present. Never retry the write or remove markers.
+
+On success, inspect for active generation 1 with the exact recorded session, then use the managed-session check above. Stop before shutdown for separate owner review. Remove this temporary exception after resolution. It is unsuitable for any other interrupted launch.
