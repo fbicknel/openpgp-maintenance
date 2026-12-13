@@ -45,6 +45,8 @@ Notes ___________________________________________________________________
 
 ## 2. Prepare a new encrypted destination (planned)
 
+See [the standalone test procedure](BACKUP-PREP.md). Hardware qualification starts with the read-only check.
+
 - [ ] Disconnect original backups. Identify one expendable destination by physical label, capacity, model and available hardware identifiers. Never rely on a device letter alone.
 - [ ] Review the proposed layout and a dry run. Reject internal, boot, mounted, ambiguous or protected media. Require explicit confirmation for this specific device before erasure.
 - [ ] Initialize independently, enter credentials privately, close, physically reconnect and reopen. Record the device role and result separately from credentials.
