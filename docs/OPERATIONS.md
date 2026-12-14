@@ -433,3 +433,50 @@ final PASS and exit 0. Remove the relocked drive and power off. Stop here.
 Do not retry an uncertain write or delete pending data. Keep drive 2 untouched.
 Both earlier generations still use OLD. A different export digest does not
 prove the operator chose a different passphrase. No retirement is authorized.
+
+## Phase VI preparation • copy generation three to drive 2 (p67)
+
+Use only after the drive 1 generation-three cold restore passed. Have all
+three independent photos and NEW available. Keep production media and tokens
+disconnected. Use one disposable test drive at a time.
+
+**Stage once.** On the workstation attach locked, unmounted drive 2 alone.
+Run `bash stage-backup-tool.sh 2 mirror`. Confirm the serial, approve adding
+p67 to GPG-VERIFY, require verified unmount and retain its digest.
+
+**Both boots.** Use the section 1 offline checks and stock rescue boot.
+Skip installed systems, verify RAM and attach drive 2 alongside the boot USB.
+
+    mkdir -m 700 /tmp/v
+    mount -o loop,ro,noload,nodev,nosuid,noexec LABEL=GPG-VERIFY /tmp/v
+    cp /tmp/v/0.1.4/ceremony.sh /tmp/c
+    cp /tmp/v/p67 /tmp/r
+    umount /tmp/v
+    sha256sum /tmp/{c,r}
+
+Verify both full digests independently. Run `bash /tmp/c` once per boot.
+Require successful diagnostics, exit 0 and clean unmount and loop release.
+
+**Copy boot.** Remove drive 2 after cleanup. Insert drive 1 alone.
+Run `bash /tmp/r copy`. Only enter PASS to attest the previous cold recovery.
+Use LUKS for each disk and NEW for all OpenPGP prompts, including SSH.
+
+1. Unlock drive 1 read-only. After relock compare each full reference to
+   its own photo before MATCH. The script tests a separate RAM copy of the
+   third export and checks the certificate and historical ciphertext.
+2. At the reverse-video banner remove drive 1 and insert drive 2 alone.
+   No typing is required during the wait. Ctrl+C cancels.
+3. Unlock drive 2 read-only. Both prior generations must match. Compare the
+   third photo again before SAVE 2. Unlock twice more for writing and
+   read-only verification of all three generations. No new photo is needed.
+4. Require final readback PASS and exit 0. Remove the relocked drive,
+   power off fully and keep drive 1 disconnected.
+
+**Cold boot.** Repeat the per-boot steps with drive 2 alone. Run
+`bash /tmp/r restore`. Unlock, compare the same three photos and use NEW.
+Require functional recovery, PASS and exit 0. Remove the relocked drive
+and power off. Preserve OLD for the older exports and retain NEW separately.
+
+Stop on any error. Inspect mappings and mounts before removal. Never modify
+the source, retry an uncertain write or remove pending files. Preserve both
+drives for review. A simulated transfer cannot establish physical recovery.

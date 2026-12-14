@@ -3,11 +3,16 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-bash bundle-copy.sh > "$tmp/p62"
-bash -n "$tmp/p62"
-if grep -Eq 'quick-set-expire|export-secret|build_candidate|update_one|luksFormat' "$tmp/p62"; then exit 1; fi
-if bash stage-backup-tool.sh 1 copy </dev/null; then exit 1; fi
-sed '$d' "$tmp/p62" > "$tmp/lib"
+mode=${1:-copy}
+case $mode in
+    copy) bash bundle-copy.sh > "$tmp/tool" ;;
+    mirror) bash bundle-mirror.sh > "$tmp/tool" ;;
+    *) exit 1 ;;
+esac
+bash -n "$tmp/tool"
+if grep -Eq 'quick-set-expire|export-secret|build_candidate|update_one|luksFormat|change-passphrase|caps_hint' "$tmp/tool"; then exit 1; fi
+if bash stage-backup-tool.sh 1 "$mode" </dev/null; then exit 1; fi
+sed '$d' "$tmp/tool" > "$tmp/lib"
 cd "$tmp"
 source "$tmp/lib"
 mkdir -p A/rehearsal-1 B
@@ -22,6 +27,14 @@ read_set A/rehearsal-1 "A/$gen"
 sed -i '2s/5$/6/' "A/$gen/dates"
 echo updated > "A/$gen/secrets.gpg"
 rehash "A/$gen"
+if [[ $mode == mirror ]]; then
+    read_set "A/$gen" "B/$gen"
+    latest=rehearsal-3-20261214
+    read_set "A/$gen" "A/$latest"
+    echo reprotected > "A/$latest/secrets.gpg"
+    echo certificate > "A/$latest/public.gpg"
+    with_certificate rehash "A/$latest"
+fi
 cp -r A snapshot
 cp -r B baseline
 # Simulate only hardware and the crypto exercise (covered with real keys
@@ -64,7 +77,10 @@ exercise() {
     echo evidence > fresh
     [[ $fault != crypto ]] || die "Failed source exercise"
 }
-answers=$'PASS\nMATCH\nMATCH\nSAVE 2'
+protected_keys() { :; }
+matches=$'MATCH\nMATCH'
+if [[ $mode == mirror ]]; then matches+=$'\nMATCH'; fi
+answers=$'PASS\n'"$matches"$'\nSAVE 2'
 attempt() {
     local fault=$1
     work=$(mktemp -d "$tmp/work.XXXXXX")
@@ -91,7 +107,16 @@ reject crypto
 if grep -q GPG-BACKUP2 selections; then die 'Selected B after A failed'; fi
 reject both
 reject clone
-reject cancel $'PASS\nMATCH\nMATCH\nNO'
+reject cancel $'PASS\n'"$matches"$'\nNO'
+if [[ $mode == mirror ]]; then
+    reject mismatch3 $'PASS\nMATCH\nMATCH\nNO'
+    echo different >> "B/$gen/dates"
+    rehash "B/$gen"
+    cp -r "B/$gen/." "baseline/$gen/"
+    reject changed_second
+    cp -r "A/$gen/." "B/$gen/"
+    cp -r "B/$gen/." "baseline/$gen/"
+fi
 echo altered > B/rehearsal-1/challenge
 rehash B/rehearsal-1
 cp -r B/rehearsal-1/. baseline/rehearsal-1/
@@ -107,8 +132,13 @@ mv A disconnected
 work=$(mktemp -d "$tmp/cold.XXXXXX")
 fault=none
 : > opens
-recover_pair 2 <<< $'MATCH\nMATCH'
+recover_pair 2 <<< "$matches"
 cd "$tmp"
 [[ $(cat opens) == 'GPG-BACKUP2 read' ]]
-diff -r "$work/candidate" "snapshot/$gen"
+if [[ $mode == mirror ]]; then
+    diff -r "$work/new" "snapshot/$latest"
+    cmp "$work/public.gpg" "snapshot/$latest/public.gpg"
+else
+    diff -r "$work/candidate" "snapshot/$gen"
+fi
 echo 'Drive 2 transfer, refusal and separate restore checks passed'
