@@ -374,3 +374,63 @@ power off to discard the partial RAM change. Report only stage and result.
 **No updated backup is saved.** Both generations on both drives still
 require OLD. LUKS unlock credentials are unchanged. Never discard the old
 credential or attempt a production change on the strength of this preview.
+
+## Phase VI preparation • save and cold-restore generation three (p65)
+
+Use disposable drive 1 only. Leave drive 2, production media and tokens
+disconnected. Have the first two photographs and OLD available. The p64
+change existed only in RAM. Choose a distinct nonempty NEW rehearsal value
+and keep it available privately for the cold restore. Never reuse a credential
+that appeared on screen or any real credential.
+
+**Stage once.** Run `bash stage-backup-tool.sh 1 persist` on the reviewed
+workstation with drive 1 locked and unmounted. Confirm its serial before
+adding p65 to the public partition. Retain its SHA256 independently and
+require PASS and unmount.
+
+**Each boot.** Use section 1 isolation checks, authenticated stock rescue,
+no installed systems mounted and verified tmpfs. Check the UTC date. Attach
+only drive 1 alongside the boot USB. Stop on errors.
+
+    mkdir -m 700 /tmp/v
+    mount -o loop,ro,noload,nodev,nosuid,noexec LABEL=GPG-VERIFY /tmp/v
+    cp /tmp/v/0.1.4/ceremony.sh /tmp/c
+    cp /tmp/v/p65 /tmp/r
+    umount /tmp/v
+    sha256sum /tmp/{c,r}
+
+Check both full digests independently. Run `bash /tmp/c` and require
+diagnostic success, exit 0 and clean unmount and loop release.
+
+| Banner | What to enter |
+|---|---|
+| LUKS | Drive 1 disk credential only at the unlock prompt |
+| LOCKED | Compare each complete reference to its photo before MATCH |
+| OLD | Existing disposable OpenPGP credential |
+| CHANGE | OLD to unlock, NEW for new and repeated entries in Pinentry |
+| NEW | Only NEW, including the local SSH prompt |
+| PHOTO | Photograph the date, four fingerprints and manifest digest. Type SAVE 1 only if ready |
+
+Check Caps Lock yourself. Keyboard indicators may be absent or misleading.
+Pinentry may repeat for multiple keys. C certifies, S signs, E decrypts
+and A authenticates. Stop if NEW fails. Never type secrets at the shell,
+MATCH or SAVE prompt. Keep passphrases out of photos.
+
+**First boot.** Run `bash /tmp/r save`. After the first unlock, the script
+relocks drive 1 before importing generation two. Compare both older photos.
+Follow OLD, CHANGE and NEW. A separate keyring exercises the proposed export
+before the PHOTO step. Confirm only if the UTC date is right and you used
+a different NEW successfully. Unlock twice more for writing and readback.
+Require PASS and exit 0. Preserve all three photos. Remove the relocked
+drive and power off fully.
+
+**Cold boot.** Repeat the per-boot procedure, then run `bash /tmp/r restore`.
+Unlock LUKS once. Compare all three original references. Only generation
+three is imported and only NEW should be needed for OpenPGP. Require original
+ciphertext recovery, all four roles, certificate and revocation checks,
+final PASS and exit 0. Remove the relocked drive and power off. Stop here.
+
+**On failure** cancel, inspect mounts and mappings and preserve all entries.
+Do not retry an uncertain write or delete pending data. Keep drive 2 untouched.
+Both earlier generations still use OLD. A different export digest does not
+prove the operator chose a different passphrase. No retirement is authorized.

@@ -89,7 +89,7 @@ the existing identity. Keep YubiKey provisioning deferred.
 
 ## Phase VI preparation • disposable only
 
-**p64 awaiting hardware rehearsal.** [Operator card](OPERATIONS.md#phase-vi-preparation--disposable-passphrase-change-p64).
+**p64 hardware PASS, 2026-12-14 UTC.** [Operator card](OPERATIONS.md#phase-vi-preparation--disposable-passphrase-change-p64).
 Test an OpenPGP passphrase change on a private RAM copy only. The test
 does not grant production approval or retire any credential.
 
@@ -118,3 +118,12 @@ does not grant production approval or retire any credential.
   on that host for recovery. Review certificate preferences, target application
   compatibility and the exact intended procedure with the owner. Production
   credentials, hardware tokens, publication and destruction remain deferred.
+
+**p65 pending hardware qualification.** The owner completed p64 after
+correcting Caps Lock during original import. The RAM change expired on
+shutdown. [Generation three on drive 1](OPERATIONS.md#phase-vi-preparation--save-and-cold-restore-generation-three-p65)
+repeats the change, stores the original public certificate alongside the
+reprotected export, and checks it again on restore. Record readback and
+independent cold recovery separately. Keep drive 2 disconnected until both
+pass. A later copy must preserve the exact verified files. No original
+credential or backup is retired by this operation.
