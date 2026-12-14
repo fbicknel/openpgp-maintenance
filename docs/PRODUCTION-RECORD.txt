@@ -1,0 +1,37 @@
+OPENPGP   /   2    RECOVERY RECORD                    REVIEW DRAFT
+No passphrases, PINs, secret key data or revocation contents.
+
+Kit revision __________  Generation ______________  UTC __________
+Record before the first write. Compare every digit during recovery.
+
+PRIMARY AND SUBKEY FINGERPRINTS   /   OpenPGP v4
+C   ________________________________________
+S   ________________________________________
+E   ________________________________________
+A   ________________________________________
+Historical keys attached ____ pages     Total keys recorded ______
+
+ONE SHARED BACKUP MANIFEST   /   SHA-256
+________________________________________________________________
+
+A   Physical label ______________  Serial _________________________
+    Public filesystem UUID ____________________________________
+    Private partition UUID ____________________________________
+    LUKS UUID              ____________________________________
+    [ ] Readback   [ ] Independent cold recovery   UTC __________
+
+B   Physical label ______________  Serial _________________________
+    Public filesystem UUID ____________________________________
+    Private partition UUID ____________________________________
+    LUKS UUID              ____________________________________
+    [ ] Readback   [ ] Independent cold recovery   UTC __________
+
+Cold recovery requires matching inventory, fingerprints, historical
+decryption, signing, authentication, certification, isolated revocation
+check and clean exit. Record exceptions separately. Any failure blocks
+acceptance.
+
+[ ] Both copies match the same reference    [ ] Original retained
+[ ] Independent master stored separately    Operator ______________
+
+Keep one copy with each drive. Store credentials separately.

@@ -4,6 +4,8 @@
 
 Start with the [operations manual](OPERATIONS.md). The [repository audit](AUDIT.md) distinguishes existing diagnostics from proposed capabilities. The current kit is for rehearsal only.
 
+For the next increment use the [production migration manual](PRODUCTION.md). Implement read-only source inventory first. Keep all production operations blocked until their respective review gates pass.
+
 ## Phase IV hardware checkpoint • 2026-12-13
 
 The owner reported PASS for both p56 saves with readback and both independent
