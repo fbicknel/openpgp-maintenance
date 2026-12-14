@@ -38,6 +38,7 @@ while IFS= read -r cmd; do
     case $cmd in
         SETREPEAT*) repeat=yes ;;
         GETPIN*)
+            if [[ $repeat == yes ]]; then echo "S PIN_REPEATED"; fi
             if [[ $repeat == yes || -e $0.changed ]]; then
                 echo 'D synthetic-new-phrase-84'
             else
