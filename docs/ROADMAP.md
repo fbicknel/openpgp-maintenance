@@ -66,10 +66,16 @@ workstation failures open. No checks have been relaxed.
 were completed separately. Both reference photographs were retained.
 Generation one was preserved. The workstation decryption issue remains open.
 
-**p60 awaiting operator qualification.** [Drive 2 copy and cold restore](OPERATIONS.md#phase-v--drive-2-copy-and-cold-restore-p60)
+**p60 awaiting operator qualification.** [Drive 2 copy and cold restore](OPERATIONS.md#phase-v--drive-2-copy-and-cold-restore-p61)
 must use the exact verified drive 1 export. Record drive 2 readback and cold
 recovery separately. Keep both generation-one copies. Software refusal tests
 include simulated interruption and failed unlock in p59 and refusal to proceed
 after source failure in p60. These simulations do not establish power-loss
 behavior on flash. Review remaining Phase V evidence before any production
 decision. Production keys, tokens and retirement remain outside this step.
+
+**p61 exchange correction.** In the p60 hardware attempt the source passed
+and destination discovery stopped before any destination write. The replacement
+copy tool stages as p61 alongside p60. Its exchange waits for drive 1 removal
+and drive 2 arrival without an Enter prompt. The original identity checks and
+explicit SAVE 2 remain mandatory. Drive 2 readback and cold recovery are pending.

@@ -3,11 +3,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-bash bundle-copy.sh > "$tmp/p60"
-bash -n "$tmp/p60"
-if grep -Eq 'quick-set-expire|export-secret|build_candidate|update_one|luksFormat' "$tmp/p60"; then exit 1; fi
+bash bundle-copy.sh > "$tmp/p61"
+bash -n "$tmp/p61"
+if grep -Eq 'quick-set-expire|export-secret|build_candidate|update_one|luksFormat' "$tmp/p61"; then exit 1; fi
 if bash stage-backup-tool.sh 1 copy </dev/null; then exit 1; fi
-sed '$d' "$tmp/p60" > "$tmp/lib"
+sed '$d' "$tmp/p61" > "$tmp/lib"
 cd "$tmp"
 source "$tmp/lib"
 mkdir -p A/rehearsal-1 B
@@ -38,7 +38,12 @@ check_luks() {
         echo 22222222-2222-2222-2222-222222222222
     fi
 }
+blkid() { echo /dev/sdz1; }
 lsblk() {
+    case $1 in
+        -dnrpo) echo "/dev/sdz $serial"; return ;;
+        -nrpo) echo /dev/sdz2; return ;;
+    esac
     echo "$serial"
     if [[ $fault == both && $label == GPG-BACKUP2 ]]; then echo "$peer"; fi
 }
@@ -59,7 +64,7 @@ exercise() {
     echo evidence > fresh
     [[ $fault != crypto ]] || die "Failed source exercise"
 }
-answers=$'PASS\nMATCH\nMATCH\n\nSAVE 2'
+answers=$'PASS\nMATCH\nMATCH\nSAVE 2'
 attempt() {
     local fault=$1
     work=$(mktemp -d "$tmp/work.XXXXXX")
@@ -86,7 +91,7 @@ reject crypto
 if grep -q GPG-BACKUP2 selections; then die 'Selected B after A failed'; fi
 reject both
 reject clone
-reject cancel $'PASS\nMATCH\nMATCH\n\nNO'
+reject cancel $'PASS\nMATCH\nMATCH\nNO'
 echo altered > B/rehearsal-1/challenge
 rehash B/rehearsal-1
 cp -r B/rehearsal-1/. baseline/rehearsal-1/
