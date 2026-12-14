@@ -86,3 +86,35 @@ needed. Plan the exact passphrase-change rehearsal and how to retire older
 exports that remain usable with temporary credentials. Exclude rehearsal
 credentials from production. Require separate owner approval before handling
 the existing identity. Keep YubiKey provisioning deferred.
+
+## Phase VI preparation • disposable only
+
+**p64 awaiting hardware rehearsal.** [Operator card](OPERATIONS.md#phase-vi-preparation--disposable-passphrase-change-p64).
+Test an OpenPGP passphrase change on a private RAM copy only. The test
+does not grant production approval or retire any credential.
+
+### Failure review and retirement plan
+
+- The two-drive rehearsal proved independent recovery on the stock rescue
+  laptop. Failed unlock and interrupted publication were simulated. Preserve
+  both known-good drives. Use a separate expendable fixture for any physical
+  interruption test. Treat ambiguous writes as incomplete until read-only
+  inspection and independent recovery succeed.
+- Before production, inventory every older export, keyring, snapshot and
+  backup location without recording secrets. Identify which old credentials
+  still unlock each copy and what historical encryption keys must survive.
+  Treat any credential entered at a visible prompt as exposed. Never reuse it.
+- Rehearse persistence and separate cold restores with disposable credentials
+  first. Require two independently verified updated copies, original ciphertext
+  recovery, unchanged certificate and an explicit owner decision before
+  retiring old material. Use the temporary third drive for rolling replacement
+  if needed. Keep at least two verified recovery paths throughout.
+- An older export remains usable under its old passphrase. Changing LUKS
+  access, deleting a file or changing the active keyring cannot invalidate
+  other copies. Document retained exceptions and residual exposure. Select
+  and approve a media-specific retirement method separately. Do not assume
+  removal of a flash file erases its contents.
+- Resolve or isolate the workstation compatibility failure before depending
+  on that host for recovery. Review certificate preferences, target application
+  compatibility and the exact intended procedure with the owner. Production
+  credentials, hardware tokens, publication and destruction remain deferred.

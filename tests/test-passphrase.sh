@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ ${1:-} != --bounded ]]; then exec timeout -k 5 90 bash "$0" --bounded; fi
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+bash bundle-passphrase.sh > "$tmp/p64"
+bash -n "$tmp/p64"
+grep -Fq 'flags=(--readonly)' "$tmp/p64"
+grep -Fq 'opts=ro,noload,nodev,nosuid,noexec' "$tmp/p64"
+if grep -Eq 'rw,|bind_drive write|luksFormat|--passphrase|--pinentry-mode loopback|store_set|publish_one' "$tmp/p64"; then exit 1; fi
+if bash stage-backup-tool.sh 1 passphrase </dev/null; then exit 1; fi
+sed '$d' "$tmp/p64" > "$tmp/lib"
+bash bundle-rehearsal.sh | sed '$d' > "$tmp/gen"
+cd "$tmp"
+unset SSH_AUTH_SOCK SSH_AGENT_PID GPG_AGENT_INFO
+export GNUPGHOME=$tmp/original
+work=$tmp
+trap 'for dir in original change home revtest; do if [[ -d $tmp/$dir ]]; then gpgconf --homedir "$tmp/$dir" --kill all || :; fi; done; rm -rf -- "$tmp"' EXIT
+source "$tmp/lib"
+(
+    gpg-connect-agent() { cat metadata; }
+    printf 'S KEYINFO %040d D - - - P - - -\n' 1 2 3 4 > good
+    cp good metadata
+    protected_keys
+    for edit in '1d' '2s/ P / C /' '2s/ D / T /' '2s/2 /1 /'; do
+        sed "$edit" good > metadata
+        if (protected_keys); then exit 1; fi
+    done
+)
+echo 'Read-only bundle and unprotected key refusals passed'
+# Synthetic Pinentry only for generated, throwaway CI material. No operator
+# credentials, logs, or interaction with the workstation's real agent.
+cat > pin <<'PIN'
+#!/bin/bash
+echo OK
+repeat=no
+while IFS= read -r cmd; do
+    case $cmd in
+        SETREPEAT*) repeat=yes ;;
+        GETPIN*)
+            if [[ $repeat == yes ]]; then echo "S PIN_REPEATED"; fi
+            if [[ $repeat == yes || -e $0.changed ]]; then
+                echo 'D synthetic-new-phrase-84'
+            else
+                echo 'D synthetic-old-phrase-73'
+            fi ;;
+        BYE*) echo OK; exit ;;
+    esac
+    echo OK
+done
+PIN
+chmod 700 pin
+(
+    source "$tmp/gen"
+    gpg() { command gpg --batch --pinentry-mode loopback --passphrase synthetic-old-phrase-73 "$@"; }
+    setup_agent
+    echo "s2k-count 65536" >> "$GNUPGHOME/gpg-agent.conf"
+    generate
+    pack
+)
+mv ready source
+cp -r source baseline
+setup_agent() {
+    mkdir -m 700 "$GNUPGHOME"
+    printf 'pinentry-program %s/pin\nenable-ssh-support\ns2k-count 65536\n' "$tmp" > "$GNUPGHOME/gpg-agent.conf"
+}
+gpg() {
+    timeout 25 gpg "$@" || return $?
+    if [[ $2 == --change-passphrase ]]; then touch "$tmp/pin.changed"; fi
+}
+rehearse_change
+diff -r "$tmp/source" "$tmp/baseline"
+# No warm agent. The old test passphrase must fail, and the new must succeed.
+decrypt() {
+    command gpg --batch --pinentry-mode loopback --passphrase "$1" --decrypt challenge.gpg
+}
+if decrypt synthetic-old-phrase-73 >/dev/null; then exit 1; fi
+gpgconf --kill all
+decrypt synthetic-new-phrase-84 | cmp - challenge
+echo 'Protected export, fresh restore and incorrect credential checks passed'
