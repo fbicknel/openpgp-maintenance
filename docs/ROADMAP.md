@@ -66,7 +66,7 @@ workstation failures open. No checks have been relaxed.
 were completed separately. Both reference photographs were retained.
 Generation one was preserved. The workstation decryption issue remains open.
 
-**p60 awaiting operator qualification.** [Drive 2 copy and cold restore](OPERATIONS.md#phase-v--drive-2-copy-and-cold-restore-p61)
+**p60 awaiting operator qualification.** [Drive 2 copy and cold restore](OPERATIONS.md#phase-v--drive-2-copy-and-cold-restore-p62)
 must use the exact verified drive 1 export. Record drive 2 readback and cold
 recovery separately. Keep both generation-one copies. Software refusal tests
 include simulated interruption and failed unlock in p59 and refusal to proceed
@@ -79,3 +79,9 @@ and destination discovery stopped before any destination write. The replacement
 copy tool stages as p61 alongside p60. Its exchange waits for drive 1 removal
 and drive 2 arrival without an Enter prompt. The original identity checks and
 explicit SAVE 2 remain mandatory. Drive 2 readback and cold recovery are pending.
+
+**p62 rescue compatibility.** The stock rescue shell lacked stty, so p61
+stopped before drive 2 access. Stage p62 separately. Bash handles silent
+input while a read-only subprocess waits for device readiness. The terminal
+regression excludes stty and checks Ctrl+C and normal echo after exit.
+Restart the copy from drive 1. Both original photographs are still required.

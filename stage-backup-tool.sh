@@ -14,7 +14,7 @@ case ${2-prepare} in
     prepare) file=prepare-backup.sh; dest=p54 ;;
     rehearse) file=rehearse.sh; dest=p55 ;;
     copy) [[ $1 == 2 ]] || die "Stage the copy tool on drive 2 only"
-        file=$(mktemp); dest=p61
+        file=$(mktemp); dest=p62
         trap 'rm -f -- "$file"' EXIT
         bash bundle-copy.sh > "$file" ;;
     update) [[ $1 == 1 ]] || die "Generation two is restricted to drive 1"
@@ -55,7 +55,7 @@ identify
 [[ $device/$seq == "$original" ]] || die 'Device changed'
 mnt=$(mktemp -d)
 cleanup() {
-    if [[ $dest == p56 || $dest == p58 || $dest == p59 || $dest == p61 ]]; then rm -f -- "$file"; fi
+    if [[ $dest == p56 || $dest == p58 || $dest == p59 || $dest == p62 ]]; then rm -f -- "$file"; fi
     if mountpoint -q "$mnt"; then sudo umount "$mnt" || exit 1; fi
     rmdir "$mnt" || exit 1
 }

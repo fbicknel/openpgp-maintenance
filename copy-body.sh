@@ -60,21 +60,9 @@ recover_pair() {
 
 # Readiness is only a hint. select_drive and open_selected independently
 # validate the complete device identity and layout before unlocking it.
-wait_for_drive_two() (
-    local peer=$serial listing disk first rc saved=
+probe_drive_two() (
+    local peer=$serial listing disk first rc
     profile 2
-    if [[ -t 0 ]]; then
-        saved=$(stty -g)
-        # Keep ISIG enabled. Discard accidental keystrokes before the next
-        # prompt, including a partial line, and restore the original tty.
-        trap 'stty -echo -icanon min 0 time 0 && cat >/dev/null || :; stty "$saved" || exit 1' EXIT
-        trap 'exit 130' INT
-        trap 'exit 143' TERM
-        trap 'exit 129' HUP
-        stty -echo -icanon isig min 0 time 0
-    fi
-    printf '\n\n\033[7m  DRIVE 1 VERIFIED  •  Remove drive 1. Insert drive 2 alone.  \033[0m\n\n'
-    printf 'Waiting for drive 2 automatically. No typing needed. Ctrl+C cancels.\n\n'
     while :; do
         listing=$(lsblk -dnrpo NAME,SERIAL) || die 'Cannot enumerate disks'
         disk=$(awk -v src="$peer" -v dst="$serial" '
@@ -86,7 +74,6 @@ wait_for_drive_two() (
             if first=$(blkid -c /dev/null -t "UUID=$public" -o device); then
                 [[ $first == "${disk}1" ]] || die 'Ambiguous or misplaced public partition'
                 if lsblk -nrpo NAME "$disk" | grep -Fx "${disk}2" >/dev/null; then
-                    printf 'Drive 2 detected. Checking its identity before unlock...\n'
                     break
                 fi
             else
@@ -96,6 +83,41 @@ wait_for_drive_two() (
         fi
         sleep 1
     done
+)
+
+# The stock rescue image lacks stty. Let Bash manage silent input and
+# terminal restoration while a read-only child polls for the disk.
+wait_for_drive_two() (
+    local watcher discarded rc banner cancelled=0
+    printf -v banner '\n\n\033[7m  DRIVE 1 VERIFIED  •  Remove drive 1. Insert drive 2 alone.  \033[0m\n\nWaiting for drive 2 automatically. No typing needed. Ctrl+C cancels.\n\n'
+    if [[ -t 0 ]]; then
+        # Defer exit until read has restored echo and canonical mode.
+        trap "cancelled=130" INT
+        trap "cancelled=143" TERM
+        trap "cancelled=129" HUP
+        probe_drive_two </dev/null &
+        watcher=$!
+        trap 'kill "$watcher" 2>/dev/null || :; wait "$watcher" 2>/dev/null || :' EXIT
+        while :; do
+            # -N consumes partial lines as well as Enter. Never forward
+            # discarded input to a subprocess or a subsequent prompt.
+            if read -r -s -N 4096 -t 0.25 -p "$banner" discarded; then
+                discarded=
+            else
+                rc=$?
+                (( rc > 128 )) || die 'Terminal input unavailable'
+            fi
+            banner=
+            (( cancelled == 0 )) || exit "$cancelled"
+            kill -0 "$watcher" 2>/dev/null || break
+        done
+        trap - EXIT
+        wait "$watcher"
+    else
+        # Noninteractive fixture input must remain available for SAVE 2.
+        probe_drive_two
+    fi
+    printf 'Drive 2 detected. Checking its identity before unlock...\n'
 )
 
 transfer() {
