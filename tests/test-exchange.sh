@@ -5,8 +5,12 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 bash bundle-copy.sh | sed '$d' > "$tmp/lib"
 cd "$tmp"
+mkdir bin
+for tool in cat awk grep sleep; do ln -s "$(command -v "$tool")" "bin/$tool"; done
 cat > driver <<'DRIVER'
 source lib
+PATH=$PWD/bin
+if command -v stty; then exit 1; fi
 profile 1
 src=$serial
 lsblk() {

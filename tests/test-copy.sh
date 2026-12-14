@@ -3,11 +3,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-bash bundle-copy.sh > "$tmp/p61"
-bash -n "$tmp/p61"
-if grep -Eq 'quick-set-expire|export-secret|build_candidate|update_one|luksFormat' "$tmp/p61"; then exit 1; fi
+bash bundle-copy.sh > "$tmp/p62"
+bash -n "$tmp/p62"
+if grep -Eq 'quick-set-expire|export-secret|build_candidate|update_one|luksFormat' "$tmp/p62"; then exit 1; fi
 if bash stage-backup-tool.sh 1 copy </dev/null; then exit 1; fi
-sed '$d' "$tmp/p61" > "$tmp/lib"
+sed '$d' "$tmp/p62" > "$tmp/lib"
 cd "$tmp"
 source "$tmp/lib"
 mkdir -p A/rehearsal-1 B
