@@ -10,6 +10,7 @@ grep -Fq 'opts=ro,noload,nodev,nosuid,noexec' "$tmp/p64"
 if grep -Eq 'rw,|bind_drive write|luksFormat|--passphrase|--pinentry-mode loopback|store_set|publish_one' "$tmp/p64"; then exit 1; fi
 if bash stage-backup-tool.sh 1 passphrase </dev/null; then exit 1; fi
 sed '$d' "$tmp/p64" > "$tmp/lib"
+bash bundle-persist.sh | sed '$d' > "$tmp/persist"
 bash bundle-rehearsal.sh | sed '$d' > "$tmp/gen"
 cd "$tmp"
 unset SSH_AUTH_SOCK SSH_AGENT_PID GPG_AGENT_INFO
@@ -60,6 +61,8 @@ chmod 700 pin
 )
 mv ready source
 cp -r source baseline
+# Exercise both scripts with the same synthetic Pinentry implementation.
+cat > "$tmp/fixture" <<'FIXTURE'
 setup_agent() {
     mkdir -m 700 "$GNUPGHOME"
     printf 'pinentry-program %s/pin\nenable-ssh-support\ns2k-count 65536\n' "$tmp" > "$GNUPGHOME/gpg-agent.conf"
@@ -68,6 +71,8 @@ gpg() {
     timeout 25 gpg "$@" || return $?
     if [[ $2 == --change-passphrase ]]; then touch "$tmp/pin.changed"; fi
 }
+FIXTURE
+source "$tmp/fixture"
 rehearse_change
 diff -r "$tmp/source" "$tmp/baseline"
 # No warm agent. The old test passphrase must fail, and the new must succeed.
@@ -78,3 +83,42 @@ if decrypt synthetic-old-phrase-73 >/dev/null; then exit 1; fi
 gpgconf --kill all
 decrypt synthetic-new-phrase-84 | cmp - challenge
 echo 'Protected export, fresh restore and incorrect credential checks passed'
+# Build the renewed generation with the original fixture credential.
+gpgconf --kill all
+cd "$tmp"
+rm -rf change home revtest pin.changed
+mv source old
+export GNUPGHOME=$tmp/original
+(
+    source "$tmp/gen"
+    gpg() { command gpg --batch --pinentry-mode loopback --passphrase synthetic-old-phrase-73 "$@"; }
+    mapfile -t ids < fingerprints.txt
+    gpg --no-options --quick-set-expire "${ids[0]}" 2y "${ids[1]}"
+    pack
+)
+mv ready source
+mkdir drive
+source "$tmp/persist"
+source "$tmp/fixture"
+second=rehearsal-2-20261213
+third=rehearsal-3-20261214
+check_pair old source
+read_set old drive/rehearsal-1
+read_set source "drive/$second"
+prepare_new
+verify_new
+publish_new "$tmp/drive"
+readback_new "$tmp/drive"
+# Discard every producer keyring before exercising the persisted export.
+cd "$tmp"
+rm -rf original old source change home revtest new test public.gpg
+inventory drive restore
+read_set drive/rehearsal-1 old
+read_set "drive/$found2" source
+with_certificate read_set "drive/$found3" new
+check_pair old source
+verify_new
+if decrypt synthetic-old-phrase-73 >/dev/null; then exit 1; fi
+gpgconf --kill all
+decrypt synthetic-new-phrase-84 | cmp - challenge
+echo 'Persisted passphrase change recovered in isolation'
