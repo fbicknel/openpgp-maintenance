@@ -19,10 +19,9 @@ original ciphertext decryption after import with “Bad secret key”. Suspected
 [Ubuntu bug 2174038](https://bugs.launchpad.net/ubuntu/+source/libgcrypt20/+bug/2174038).
 Keep the decryption test intact and recheck on a corrected package.
 
-Next, preserve both generation-one drives and the independent reference.
-Design the Phase V update and interruption rehearsal before writing anything.
-Provide a compact, photographable public reference to avoid hand transcription.
-Production credentials and hardware tokens remain out of scope.
+**Current checkpoint.** Both drives passed independent generation-two cold
+recovery. Preserve both generations and both reference photographs. See the
+Phase V results below before planning any production activity.
 
 ## What happens next
 
@@ -46,12 +45,11 @@ Production credentials and hardware tokens remain out of scope.
 - Suspend custom ISO construction, disposable VM experiments, Ansible, SafeStart and VMSEAL. No VM or lifecycle seal is required for this path. Preserve the existing work, machines, host policies and media pending a separate retirement decision.
 - Reopen an infrastructure project only for an observed failure that prevents the next milestone. Document the simpler alternatives considered and the test that would settle the question.
 
-## Phase V checkpoint • signing renewal preview passed
+## Phase V checkpoint • two-drive update rehearsal passed
 
 The first increment rehearses signing expiration renewal and old ciphertext
 recovery in RAM only. See the [operator card](OPERATIONS.md#phase-v--signing-renewal-preview-p58).
-Generation one remains the only qualified generation. No generation-two media
-writes are implemented. The Ubuntu owner repeated the Phase IV suite with
+The Ubuntu owner repeated the Phase IV suite with
 another disposable identity and again saw Bad secret key at first restored
 decryption (25/26). Keep this failure open independently of rescue results.
 
@@ -66,22 +64,25 @@ workstation failures open. No checks have been relaxed.
 were completed separately. Both reference photographs were retained.
 Generation one was preserved. The workstation decryption issue remains open.
 
-**p60 awaiting operator qualification.** [Drive 2 copy and cold restore](OPERATIONS.md#phase-v--drive-2-copy-and-cold-restore-p62)
-must use the exact verified drive 1 export. Record drive 2 readback and cold
-recovery separately. Keep both generation-one copies. Software refusal tests
-include simulated interruption and failed unlock in p59 and refusal to proceed
-after source failure in p60. These simulations do not establish power-loss
-behavior on flash. Review remaining Phase V evidence before any production
-decision. Production keys, tokens and retirement remain outside this step.
+**p60 and p61 exchange attempts.** The source passed. The first attempt
+stopped during destination discovery. The next attempt stopped because the
+stock rescue environment lacked stty. Neither attempt wrote drive 2.
 
-**p61 exchange correction.** In the p60 hardware attempt the source passed
-and destination discovery stopped before any destination write. The replacement
-copy tool stages as p61 alongside p60. Its exchange waits for drive 1 removal
-and drive 2 arrival without an Enter prompt. The original identity checks and
-explicit SAVE 2 remain mandatory. Drive 2 readback and cold recovery are pending.
+**p62 hardware results, 2026-12-14 UTC.** CI passed 30/30. The owner reported
+two separate results for the [drive 2 procedure](OPERATIONS.md#phase-v--drive-2-copy-and-cold-restore-p62).
 
-**p62 rescue compatibility.** The stock rescue shell lacked stty, so p61
-stopped before drive 2 access. Stage p62 separately. Bash handles silent
-input while a read-only subprocess waits for device readiness. The terminal
-regression excludes stty and checks Ctrl+C and normal echo after exit.
-Restart the copy from drive 1. Both original photographs are still required.
+| Check | Result | Evidence |
+|---|---|---|
+| Automatic exchange, copy and readback | PASS | Drive 2 retained generation one. Both generations matched drive 1 after read-only reopen. The renewed export was copied without another renewal. |
+| Independent cold restore | PASS | After power-off, drive 2 alone recovered generation two, decrypted the original ciphertext and passed signing, authentication, certification and isolated revocation checks. |
+
+**Evidence limits.** Regression fixtures cover interrupted publication, failed
+unlock, damaged data and refusal to proceed after a source failure. Physical
+power loss and incorrect credentials on real media were not demonstrated.
+The Ubuntu decryption issue remains open. Keep the checks intact.
+
+**Next review.** Decide whether additional disposable failure tests are
+needed. Plan the exact passphrase-change rehearsal and how to retire older
+exports that remain usable with temporary credentials. Exclude rehearsal
+credentials from production. Require separate owner approval before handling
+the existing identity. Keep YubiKey provisioning deferred.
