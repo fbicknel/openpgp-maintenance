@@ -375,7 +375,7 @@ power off to discard the partial RAM change. Report only stage and result.
 require OLD. LUKS unlock credentials are unchanged. Never discard the old
 credential or attempt a production change on the strength of this preview.
 
-## Phase VI preparation • save and cold-restore generation three (p65)
+## Phase VI preparation • save and cold-restore generation three (p66)
 
 Use disposable drive 1 only. Leave drive 2, production media and tokens
 disconnected. Have the first two photographs and OLD available. The p64
@@ -385,7 +385,7 @@ that appeared on screen or any real credential.
 
 **Stage once.** Run `bash stage-backup-tool.sh 1 persist` on the reviewed
 workstation with drive 1 locked and unmounted. Confirm its serial before
-adding p65 to the public partition. Retain its SHA256 independently and
+adding p66 to the public partition. Retain its SHA256 independently and
 require PASS and unmount.
 
 **Each boot.** Use section 1 isolation checks, authenticated stock rescue,
@@ -395,7 +395,7 @@ only drive 1 alongside the boot USB. Stop on errors.
     mkdir -m 700 /tmp/v
     mount -o loop,ro,noload,nodev,nosuid,noexec LABEL=GPG-VERIFY /tmp/v
     cp /tmp/v/0.1.4/ceremony.sh /tmp/c
-    cp /tmp/v/p65 /tmp/r
+    cp /tmp/v/p66 /tmp/r
     umount /tmp/v
     sha256sum /tmp/{c,r}
 
@@ -411,7 +411,6 @@ diagnostic success, exit 0 and clean unmount and loop release.
 | NEW | Only NEW, including the local SSH prompt |
 | PHOTO | Photograph the date, four fingerprints and manifest digest. Type SAVE 1 only if ready |
 
-Check Caps Lock yourself. Keyboard indicators may be absent or misleading.
 Pinentry may repeat for multiple keys. C certifies, S signs, E decrypts
 and A authenticates. Stop if NEW fails. Never type secrets at the shell,
 MATCH or SAVE prompt. Keep passphrases out of photos.

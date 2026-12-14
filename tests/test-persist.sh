@@ -3,11 +3,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-bash bundle-persist.sh > "$tmp/p65"
-bash -n "$tmp/p65"
-if grep -Eq 'luksFormat|--passphrase|--pinentry-mode|quick-set-expire|store_set|publish_one' "$tmp/p65"; then exit 1; fi
+bash bundle-persist.sh > "$tmp/p66"
+bash -n "$tmp/p66"
+if grep -Eiq "caps[ _-]?lock|caps_hint|/sys/class/leds" "$tmp/p66"; then exit 1; fi
+if grep -Eq 'luksFormat|--passphrase|--pinentry-mode|quick-set-expire|store_set|publish_one' "$tmp/p66"; then exit 1; fi
 if bash stage-backup-tool.sh 2 persist </dev/null; then exit 1; fi
-sed '$d' "$tmp/p65" > "$tmp/lib"
+sed '$d' "$tmp/p66" > "$tmp/lib"
 cd "$tmp"
 source lib
 work=$tmp/ram

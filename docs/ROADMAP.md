@@ -119,11 +119,12 @@ does not grant production approval or retire any credential.
   compatibility and the exact intended procedure with the owner. Production
   credentials, hardware tokens, publication and destruction remain deferred.
 
-**p65 pending hardware qualification.** The owner completed p64 after
-correcting Caps Lock during original import. The RAM change expired on
-shutdown. [Generation three on drive 1](OPERATIONS.md#phase-vi-preparation--save-and-cold-restore-generation-three-p65)
-repeats the change, stores the original public certificate alongside the
-reprotected export, and checks it again on restore. Record readback and
-independent cold recovery separately. Keep drive 2 disconnected until both
-pass. A later copy must preserve the exact verified files. No original
-credential or backup is retired by this operation.
+**p65 drive 1 readback PASS, 2026-12-14 UTC.** The owner reported successful
+generation-three save and verification of all three generations. Independent
+cold restore remains pending. Keep drive 2 disconnected until it passes.
+Preserve both older generations, both credentials and all three references.
+
+**p66 operator display change.** The [updated tool](OPERATIONS.md#phase-vi-preparation--save-and-cold-restore-generation-three-p66)
+removes the keyboard reminder and indicator probe. The backup format and
+recovery checks are unchanged. Existing verified p65 media can complete
+the restore with its original script digest. Do not repeat the save.
