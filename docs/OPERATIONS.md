@@ -268,7 +268,7 @@ recovery copy. Two directories on one filesystem share the risk of media loss.
 CI simulates interruption and failed unlock. It cannot establish physical
 power-loss behavior, hardware identity, passphrase prompts or cold boot.
 
-## Phase V • Drive 2 copy and cold restore (p60)
+## Phase V • Drive 2 copy and cold restore (p61)
 
 Use only after drive 1 generation-two readback and independent cold restore
 both passed. Use the two original reference photographs. Keep production
@@ -276,7 +276,7 @@ media and tokens disconnected. Attach only one test drive at any time.
 
 **Stage once on the workstation.** With only locked, unmounted drive 2
 attached, run `bash stage-backup-tool.sh 2 copy` from the reviewed checkout.
-Check the serial and approve adding p60 to GPG-VERIFY. Keep the independent
+Check the serial and approve adding p61 to GPG-VERIFY. Keep the independent
 digest. Require PASS and unmount. Drive 1 needs no new script.
 
 **Both boots.** Follow the isolated stock rescue and RAM checks above. Skip
@@ -285,23 +285,26 @@ Stop on any error.
 
     mkdir -m 700 /tmp/v
     mount -o loop,ro,noload,nodev,nosuid,noexec LABEL=GPG-VERIFY /tmp/v
-    cp /tmp/v/{0.1.4/ceremony.sh,p60} /tmp/
+    cp /tmp/v/{0.1.4/ceremony.sh,p61} /tmp/
     umount /tmp/v
-    sha256sum /tmp/{ceremony.sh,p60}
+    sha256sum /tmp/{ceremony.sh,p61}
 
 Verify both full digests against independent references. Run the authenticated
 `bash /tmp/ceremony.sh` once and require exit 0 and clean mount and loop cleanup.
 
 **Copy boot.** Remove drive 2 after cleanup. Insert drive 1 alone.
 
-    bash /tmp/p60 copy
+    bash /tmp/p61 copy
 
 1. Type PASS only to attest the prior p59 cold restore. Unlock drive 1
    read-only. Compare ORIGINAL and the dated generation with the corresponding
    photographs before each MATCH. Check all fingerprints, date and full digests.
 2. Enter the disposable key passphrase as needed. The tool tests an isolated
    RAM copy, including old ciphertext, all four roles and revocation. Wait for
-   the explicit exchange prompt. Remove drive 1 and insert drive 2. Press Enter.
+   reverse-video banner. Remove drive 1 and insert drive 2 alone. Do not type.
+   The tool waits without a timeout while the first drive remains, the second
+   is absent or its partitions are appearing. Ctrl+C cancels. Keystrokes during
+   this wait are discarded. Wait for the actual LUKS prompt before typing.
 3. Unlock drive 2 for read-only comparison of its original. Check the dated
    reference again against the drive 1 photograph before SAVE 2. Expect two
    more LUKS unlocks for writing and read-only verification. The original date
@@ -311,7 +314,7 @@ Verify both full digests against independent references. Run the authenticated
 
 **Cold boot.** Repeat the per-boot procedure using drive 2 alone.
 
-    bash /tmp/p60 restore
+    bash /tmp/p61 restore
 
 Compare both references to the same photographs before each MATCH. Require
 functional checks, final PASS and exit 0. Record recovery separately, remove

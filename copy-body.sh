@@ -58,6 +58,46 @@ recover_pair() {
     test_candidate
 }
 
+# Readiness is only a hint. select_drive and open_selected independently
+# validate the complete device identity and layout before unlocking it.
+wait_for_drive_two() (
+    local peer=$serial listing disk first rc saved=
+    profile 2
+    if [[ -t 0 ]]; then
+        saved=$(stty -g)
+        # Keep ISIG enabled. Discard accidental keystrokes before the next
+        # prompt, including a partial line, and restore the original tty.
+        trap 'stty -echo -icanon min 0 time 0 && cat >/dev/null || :; stty "$saved" || exit 1' EXIT
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
+        trap 'exit 129' HUP
+        stty -echo -icanon isig min 0 time 0
+    fi
+    printf '\n\n\033[7m  DRIVE 1 VERIFIED  •  Remove drive 1. Insert drive 2 alone.  \033[0m\n\n'
+    printf 'Waiting for drive 2 automatically. No typing needed. Ctrl+C cancels.\n\n'
+    while :; do
+        listing=$(lsblk -dnrpo NAME,SERIAL) || die 'Cannot enumerate disks'
+        disk=$(awk -v src="$peer" -v dst="$serial" '
+            $2==src {present=1}
+            $2==dst {target=$1; n++}
+            END {if(n>1) exit 1; if(!present && n==1) print target}
+        ' <<< "$listing") || die 'Ambiguous drive 2 serial'
+        if [[ $disk =~ ^/dev/sd[a-z]+$ ]]; then
+            if first=$(blkid -c /dev/null -t "UUID=$public" -o device); then
+                [[ $first == "${disk}1" ]] || die 'Ambiguous or misplaced public partition'
+                if lsblk -nrpo NAME "$disk" | grep -Fx "${disk}2" >/dev/null; then
+                    printf 'Drive 2 detected. Checking its identity before unlock...\n'
+                    break
+                fi
+            else
+                rc=$?
+                (( rc == 2 )) || die 'Cannot probe public partition'
+            fi
+        fi
+        sleep 1
+    done
+)
+
 transfer() {
     local answer peer target_serial stamp source_luks
     read -r -p 'After drive 1 cold recovery PASS, attach drive 1 alone. Type PASS: ' answer
@@ -66,8 +106,7 @@ transfer() {
     peer=$serial
     source_luks=$luks
     stamp=${generation#rehearsal-2-}
-    echo 'Drive 1 verified. Remove it now and insert drive 2 alone.'
-    read -r -p 'Press Enter when ready. ' answer
+    wait_for_drive_two
     select_drive 2
     target_serial=$serial
     [[ $luks != "$source_luks" ]] || die 'Duplicate LUKS identity'
