@@ -325,3 +325,52 @@ write may have started, do not retry or remove partial data. Inspect mappings
 and mounts before removal. Keep drive 1 safe. A failed or interrupted copy
 requires review before any further writes. The tool cannot independently prove
 a fresh boot, prior PASS or the operator's comparison to the photographs.
+
+## Phase VI preparation • disposable passphrase change (p64)
+
+One fresh boot. Use only disposable drive 2 with the stock rescue medium.
+Keep drive 1, the original master backups and tokens disconnected. Have
+both independent photographs available. Use a distinct nonempty NEW rehearsal
+passphrase unrelated to production, LUKS and the OLD test passphrase.
+
+**Stage once.** On the trusted workstation with drive 2 locked and unmounted,
+run `bash stage-backup-tool.sh 2 passphrase`. Check the serial before approving
+the public file addition. Require PASS and retain the digest independently.
+
+**Offline.** Apply the isolated boot checks in section 1. Skip installed systems.
+With drive 2 alone, copy both scripts to private RAM and unmount. Stop on error.
+
+    mkdir -m 700 /tmp/v
+    mount -o loop,ro,noload,nodev,nosuid,noexec LABEL=GPG-VERIFY /tmp/v
+    cp /tmp/v/0.1.4/ceremony.sh /tmp/c
+    cp /tmp/v/p64 /tmp/r
+    umount /tmp/v
+    sha256sum /tmp/{c,r}
+
+Compare both full digests to the independent 0.1.4 trust record and staging
+digest. Run `bash /tmp/c`. Require diagnostic success, exit 0 and cleanup.
+Then run **once**.
+
+    bash /tmp/r rehearse
+
+Unlock with the drive 2 LUKS credential. After relock compare both complete
+references with the photos before each MATCH. Never type credentials at
+MATCH or a shell prompt. Do not photograph passphrase entry.
+
+1. OLD opens the disposable OpenPGP material and original ciphertext.
+2. At the change banner, follow Pinentry's requests for the existing and
+   new passphrases. Use the same NEW test value for every new credential.
+3. Use only NEW during export and recovery, including the local SSH signing
+   prompt. Cancel on rejection or ambiguity. Never fall back to OLD here.
+
+The script checks four protected keys, certificate bytes, fingerprints,
+dates, historical decryption, all four roles and isolated revocation.
+The operator must ensure OLD and NEW differ. A PASS alone cannot establish
+what the operator typed. The independent keyring is in this same boot.
+After PASS and exit 0, remove the locked drive and power off. On failure
+inspect mounts and mappings before removal, preserve both copies and
+power off to discard the partial RAM change. Report only stage and result.
+
+**No updated backup is saved.** Both generations on both drives still
+require OLD. LUKS unlock credentials are unchanged. Never discard the old
+credential or attempt a production change on the strength of this preview.

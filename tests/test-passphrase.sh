@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ ${1:-} != --bounded ]]; then exec timeout -k 5 90 bash "$0" --bounded; fi
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 bash bundle-passphrase.sh > "$tmp/p64"
@@ -52,6 +53,7 @@ chmod 700 pin
     source "$tmp/gen"
     gpg() { command gpg --batch --pinentry-mode loopback --passphrase synthetic-old-phrase-73 "$@"; }
     setup_agent
+    echo "s2k-count 65536" >> "$GNUPGHOME/gpg-agent.conf"
     generate
     pack
 )
@@ -59,10 +61,10 @@ mv ready source
 cp -r source baseline
 setup_agent() {
     mkdir -m 700 "$GNUPGHOME"
-    printf 'pinentry-program %s/pin\nenable-ssh-support\n' "$tmp" > "$GNUPGHOME/gpg-agent.conf"
+    printf 'pinentry-program %s/pin\nenable-ssh-support\ns2k-count 65536\n' "$tmp" > "$GNUPGHOME/gpg-agent.conf"
 }
 gpg() {
-    command gpg "$@" || return $?
+    timeout 25 gpg "$@" || return $?
     if [[ $2 == --change-passphrase ]]; then touch "$tmp/pin.changed"; fi
 }
 rehearse_change
