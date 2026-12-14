@@ -2,6 +2,8 @@
 set -euo pipefail
 if [[ ${1:-} != --bounded ]]; then exec timeout -k 5 90 bash "$0" --bounded; fi
 cd "$(dirname "$0")/.."
+gpg --version | sed -n "1,2p"
+if command -v dpkg-query >/dev/null; then dpkg-query -W libgcrypt20 || :; fi
 tmp=$(mktemp -d)
 bash bundle-passphrase.sh > "$tmp/p64"
 bash -n "$tmp/p64"
@@ -68,7 +70,7 @@ setup_agent() {
     printf 'pinentry-program %s/pin\nenable-ssh-support\ns2k-count 65536\n' "$tmp" > "$GNUPGHOME/gpg-agent.conf"
 }
 gpg() {
-    timeout 25 gpg "$@" || return $?
+    timeout 25 gpg --quiet "$@" || return $?
     if [[ $2 == --change-passphrase ]]; then touch "$tmp/pin.changed"; fi
 }
 FIXTURE
@@ -79,7 +81,8 @@ diff -r "$tmp/source" "$tmp/baseline"
 decrypt() {
     command gpg --batch --pinentry-mode loopback --passphrase "$1" --decrypt challenge.gpg
 }
-if decrypt synthetic-old-phrase-73 >/dev/null; then exit 1; fi
+if decrypt synthetic-old-phrase-73 >/dev/null 2>"$tmp/rejection"; then exit 1; fi
+grep -Fq "Bad passphrase" "$tmp/rejection" || { cat "$tmp/rejection" >&2; exit 1; }
 gpgconf --kill all
 decrypt synthetic-new-phrase-84 | cmp - challenge
 echo 'Protected export, fresh restore and incorrect credential checks passed'
@@ -118,7 +121,8 @@ read_set "drive/$found2" source
 with_certificate read_set "drive/$found3" new
 check_pair old source
 verify_new
-if decrypt synthetic-old-phrase-73 >/dev/null; then exit 1; fi
+if decrypt synthetic-old-phrase-73 >/dev/null 2>"$tmp/rejection"; then exit 1; fi
+grep -Fq "Bad passphrase" "$tmp/rejection" || { cat "$tmp/rejection" >&2; exit 1; }
 gpgconf --kill all
 decrypt synthetic-new-phrase-84 | cmp - challenge
 echo 'Persisted passphrase change recovered in isolation'
