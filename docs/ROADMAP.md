@@ -19,9 +19,10 @@ original ciphertext decryption after import with “Bad secret key”. Suspected
 [Ubuntu bug 2174038](https://bugs.launchpad.net/ubuntu/+source/libgcrypt20/+bug/2174038).
 Keep the decryption test intact and recheck on a corrected package.
 
-**Current checkpoint.** Both drives passed independent generation-two cold
-recovery. Preserve both generations and both reference photographs. See the
-Phase V results below before planning any production activity.
+**Current checkpoint, 2026-12-14 UTC.** Both drives passed independent
+generation-three cold recovery. The disposable passphrase rehearsal is complete.
+Next, inventory existing copies and historical keys without recording secrets,
+then review compatibility and retirement before any production decision.
 
 ## What happens next
 
@@ -129,9 +130,12 @@ removes the keyboard reminder and indicator probe. The backup format and
 recovery checks are unchanged. Existing verified p65 media can complete
 the restore with its original script digest. Do not repeat the save.
 
-**p67 pending hardware qualification.** After the owner's independent drive 1
-generation-three recovery PASS, [copy the verified export to drive 2](OPERATIONS.md#phase-vi-preparation--copy-generation-three-to-drive-2-p67)
-through RAM. Require exact agreement on both prior generations. Record
-readback separately from a fresh drive 2 cold restore. Preserve both older
-credentials and all references. No production or retirement decision follows
-automatically from this disposable rehearsal.
+**p67 hardware PASS, 2026-12-14 UTC.** The owner reported two separate
+results for [drive 2](OPERATIONS.md#phase-vi-preparation--copy-generation-three-to-drive-2-p67).
+The exact copy passed readback, then drive 2 alone passed cold recovery
+with NEW. Together with the p65 drive 1 recovery, this completes the
+two-drive disposable exercise. No repeat save or restore is due at this
+checkpoint. Preserve all three generations, all three reference photos
+and both OLD and NEW. Older exports remain accessible with OLD.
+Workstation compatibility remains open. No production change, token
+provisioning or retirement is authorized.
