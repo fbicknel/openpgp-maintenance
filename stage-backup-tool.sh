@@ -14,7 +14,7 @@ case ${2-prepare} in
     prepare) file=prepare-backup.sh; dest=p54 ;;
     rehearse) file=rehearse.sh; dest=p55 ;;
     persist) [[ $1 == 1 ]] || die "Stage generation three on drive 1 only"
-        file=$(mktemp); dest=p65
+        file=$(mktemp); dest=p66
         trap 'rm -f -- "$file"' EXIT
         bash bundle-persist.sh > "$file" ;;
     passphrase) [[ $1 == 2 ]] || die "Stage the passphrase rehearsal on drive 2 only"
@@ -63,7 +63,7 @@ identify
 [[ $device/$seq == "$original" ]] || die 'Device changed'
 mnt=$(mktemp -d)
 cleanup() {
-    if [[ $dest == p56 || $dest == p58 || $dest == p59 || $dest == p62 || $dest == p64 || $dest == p65 ]]; then rm -f -- "$file"; fi
+    if [[ $dest == p56 || $dest == p58 || $dest == p59 || $dest == p62 || $dest == p64 || $dest == p66 ]]; then rm -f -- "$file"; fi
     if mountpoint -q "$mnt"; then sudo umount "$mnt" || exit 1; fi
     rmdir "$mnt" || exit 1
 }

@@ -35,23 +35,11 @@
 # Keep errors visible. GnuPG and Pinentry alone handle OpenPGP credentials.
 gpg() { command gpg --quiet "$@"; }
 
-caps_hint() {
-    local led state
-    echo 'Check Caps Lock. Repeated prompts can be for different subkeys.'
-    for led in /sys/class/leds/*::capslock/brightness; do
-        [[ -r $led ]] || continue
-        if read -r state < "$led" && [[ $state == 1 ]]; then
-            banner 'CAPS LOCK indicator is on. Check the keyboard before typing.'
-            break
-        fi
-    done
-}
 
 open_one() {
     [[ $label == GPG-BACKUP1 ]] || die 'Wrong drive'
     only_selected
     banner "LUKS | Drive 1 disk unlock for $1"
-    caps_hint
     bind_drive "$1"
 }
 
@@ -106,7 +94,6 @@ prepare_new() {
     export GNUPGHOME=$work/change
     setup_agent
     banner 'OLD | OpenPGP import and original E decryption'
-    caps_hint
     gpg --no-options --import-options restore --import secrets.gpg
     require_test_identity
     gpg --no-options --export "${keys[0]}" > "$work/public.gpg"
@@ -116,14 +103,12 @@ prepare_new() {
     gpg --no-options --decrypt challenge.gpg | cmp - challenge
     gpgconf --kill all
     banner 'CHANGE | OpenPGP in RAM only'
-    caps_hint
     echo 'Unlock with OLD. When asked for a new passphrase enter and repeat NEW.'
     echo 'Use the same distinct, nonempty NEW rehearsal value for all four keys.'
     gpg --no-options --change-passphrase "${keys[0]}"
     gpgconf --kill all
     check_identity
     banner 'NEW | OpenPGP export of C, S, E and A. Cancel if rejected.'
-    caps_hint
     mkdir -m 700 "$work/new"
     for f in fingerprints.txt dates challenge challenge.sig challenge.gpg revocation.rev; do
         cp "$f" "$work/new/"
@@ -149,7 +134,6 @@ verify_new() {
     export GNUPGHOME=$work/home
     setup_agent
     banner 'NEW | Import in a fresh keyring. Use NEW even for SSH.'
-    caps_hint
     exercise
     protected_keys
     gpgconf --kill all
