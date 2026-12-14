@@ -123,7 +123,7 @@ does not grant production approval or retire any credential.
 **p65 drive 1 readback PASS, 2026-12-14 UTC.** The owner reported successful
 generation-three save and verification of all three generations. Independent
 cold restore also passed on the offline laptop with drive 2 disconnected.
-Preserve both older generations, both credentials and all three references.
+Both older generations, credentials and references were needed through p67.
 
 **p66 operator display change.** The [updated tool](OPERATIONS.md#phase-vi-preparation--save-and-cold-restore-generation-three-p66)
 removes the keyboard reminder and indicator probe. The backup format and
@@ -135,7 +135,8 @@ results for [drive 2](OPERATIONS.md#phase-vi-preparation--copy-generation-three-
 The exact copy passed readback, then drive 2 alone passed cold recovery
 with NEW. Together with the p65 drive 1 recovery, this completes the
 two-drive disposable exercise. No repeat save or restore is due at this
-checkpoint. Preserve all three generations, all three reference photos
-and both OLD and NEW. Older exports remain accessible with OLD.
+checkpoint. The rehearsal photos may now be discarded. Keep rehearsal
+credentials only if the practice backups will be reused. Retain independent
+production references separately. Older exports remain accessible with OLD.
 Workstation compatibility remains open. No production change, token
 provisioning or retirement is authorized.
