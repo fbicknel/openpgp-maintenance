@@ -23,6 +23,38 @@ reject() {
     ((rc != 0)) || die "Accepted $1"
 }
 work=$tmp
+truncate -s 2048 super
+printf '\123\357\001\000' | dd of=super bs=1 seek=1080 conv=notrunc status=none
+clean_ext4 super
+printf '\004' | dd of=super bs=1 seek=1120 conv=notrunc status=none
+reject clean_ext4 super
+grep -F 'clean_ext4 "$mapped"' "$tmp/functions" | grep -c . | grep -Fx 2
+mkdir practice practice/lost+found
+for name in rehearsal-1 rehearsal-2-20261213 rehearsal-3-20261214; do
+    (
+        mkdir "practice/$name"
+        cd "practice/$name"
+        if [[ $name == rehearsal-3-* ]]; then files+=(public.gpg); fi
+        for f in "${files[@]}"; do echo "$practice_fpr" > "$f"; done
+        sha256sum "${files[@]}" > SHA256SUMS
+    )
+done
+practice practice
+touch practice/other
+reject practice practice
+rm practice/other
+echo damage >> practice/rehearsal-1/secrets.gpg
+reject practice practice
+# No write if the physical selection or approval fails.
+(
+    target() { :; }
+    bind_drive() { [[ $1 == read ]] || exit 91; }
+    release_drive() { :; }
+    cryptsetup() { touch unsafe; }
+    mnt=practice
+    reject prepare init 1
+    [[ ! -e unsafe ]]
+)
 mkdir data data/sub disk disk/lost+found
 echo sample > 'data/sub/file one'
 echo hidden > data/.hidden
@@ -39,7 +71,8 @@ reference data
 expected=$digest
 publish data disk
 reject publish data disk
-reference disk/production-1
+mnt=disk
+read_generation
 [[ $digest == "$expected" ]]
 echo tamper >> disk/production-1/.hidden
 reference disk/production-1

@@ -33,6 +33,7 @@ duplicate() {
     scan "$1" > "$work/before"
     mkdir -m700 "$2"
     cp -R -P -- "$1/." "$2/"
+    chmod 700 "$2"
     scan "$2" | cmp - "$work/before" || die 'Copy differs'
 }
 reference() {
@@ -71,7 +72,7 @@ plan() {
 resolve() {
     local value
     value=$(cat "$1/$2")
-    [[ $value == ./* && $value != */../* && -f $1/data/$value ]] || die 'Invalid source selection'
+    [[ -n $value && $value == ./* && $value != */../* && -f $1/data/$value ]] || die 'Invalid source selection'
     selected=$1/data/$value
 }
 load_identity() {
@@ -103,6 +104,7 @@ prove() {
     cd "$work/check"
     export GNUPGHOME=$work/home
     setup_agent
+    [[ -d $root/data && ! -L $root/data ]] || die 'Bad generation structure'
     resolve "$root" key
     banner 'OPENPGP | Existing key credentials'
     load_identity "$selected"
@@ -121,6 +123,8 @@ prove() {
     mkdir "$work/revtest"
     gpg --no-options --export "$primary" | gpg --no-options --homedir "$work/revtest" --import
     gpg --no-options --quick-add-uid "$primary" 'Restore test <restore@example.invalid>'
+    gpg --no-options --with-colons --list-keys "$primary" |
+        awk -F: '$1=="uid" && $10=="Restore test <restore@example.invalid>" {ok=1} END{exit !ok}'
     resolve "$root" rev
     sed -n '/^:\?-----BEGIN PGP PUBLIC KEY BLOCK-----/,$p' "$selected" |
         sed '1s/^://' | gpg --no-options --homedir "$work/revtest" --import
@@ -136,13 +140,26 @@ alone() {
         $1=="usb" {if ($2==wanted) n++; else if ($2==boot) b++; else exit 1}
         END {if(n!=1 || b!=1) exit 1}' <<< "$listing" || die 'Expected only boot and selected USB'
 }
+# ext4 superblock starts at 1024. Require VALID_FS alone, ext magic,
+# and no needs_recovery bit (incompat feature 0x04), even with noload.
+clean_ext4() {
+    local bytes
+    bytes=$(od -An -tu1 -j1080 -N42 "$1")
+    set -- $bytes
+    [[ $# == 42 && $1 == 83 && $2 == 239 && $3 == 1 && $4 == 0 ]] ||
+        die 'Unsupported or unclean ext4 filesystem'
+    (( (${41} & 4) == 0 )) || die 'Journal recovery needed'
+}
 source_read() {
     local metadata mapped seq
     alone "$master"
     dev=$(blkid -c /dev/null -t "UUID=$source_uuid" -o device)
-    [[ $dev =~ ^/dev/sd[a-z]+$ && $(lsblk -dnro SERIAL "$dev") == "$master" &&
+    [[ $dev =~ ^/dev/sd[a-z]+$ && $(lsblk -dnro TRAN "$dev") == usb && $(lsblk -dnro SERIAL "$dev") == "$master" &&
        $(lsblk -nrpo NAME "$dev") == "$dev" && -z $(lsblk -nrpo MOUNTPOINTS "$dev") ]] ||
         die 'Master identity or use mismatch'
+    local loops
+    loops=$(losetup -j "$dev")
+    [[ -z $loops ]] || die 'Source loop in use'
     seq=$(cat "/sys/class/block/${dev##*/}/diskseq")
     [[ $(cryptsetup luksUUID "$dev") == "$source_uuid" ]] || die 'Wrong source'
     banner 'SOURCE | Read-only LUKS unlock'
@@ -156,6 +173,7 @@ source_read() {
     field TYPE ext4
     field UUID "$source_fs"
     field LABEL GPG-BACKUP1
+    clean_ext4 "$mapped"
     mount -t ext4 -o ro,noload,nodev,nosuid,noexec "$mapped" "$mnt"
     mounted=yes
 }
@@ -191,6 +209,7 @@ prepare() {
     result="Practice layout confirmed on $label. No changes."
     [[ $mode == init ]] || return 0
     banner "ERASE $label partition 2 ONLY | serial $serial | old LUKS $luks"
+    command -v mkfs.ext4 >/dev/null || die 'Missing mkfs.ext4'
     confirm "ERASE $label"
     alone "$serial"
     identity
@@ -203,6 +222,7 @@ prepare() {
     identity
     same_disk
     luks=$(check_luks)
+    [[ $luks =~ ^[a-f0-9-]{36}$ && $(readlink -e "$link") == "$dev" ]] || die 'New LUKS identity missing'
     cryptsetup open --type luks2 "$link" "$mapping"
     opened=yes
     mapped=$(readlink -e "/dev/mapper/$mapping")
@@ -229,8 +249,8 @@ publish() {
 }
 read_generation() {
     local entries
-    entries=$(find "$mnt" -mindepth 1 -maxdepth 1 ! -name lost+found -printf '%f\n')
-    [[ $entries == production-1 && -d $mnt/production-1 && ! -L $mnt/production-1 ]] ||
+    entries=$(find "$mnt" -mindepth 1 -maxdepth 1 ! -name lost+found -printf '%f/')
+    [[ $entries == production-1/ && -d $mnt/production-1 && ! -L $mnt/production-1 ]] ||
         die 'Unexpected generation inventory'
     reference "$mnt/production-1"
 }
@@ -287,7 +307,12 @@ main() {
     export GPG_TTY
     GPG_TTY=$(tty)
     check
-    confirm ISOLATED
+    for tool in od cryptsetup lsblk find sort gpg gpgconf gpg-connect-agent ssh-keygen cmp sha256sum; do
+        command -v "$tool" >/dev/null || die "Missing $tool"
+    done
+    [[ $# == 1 || ( $# == 2 && $1 =~ ^(check|init|empty|restore)$ && $2 =~ ^[12]$ ) ]] ||
+        die 'Unexpected arguments'
+    [[ $1 =~ ^[a-z]+$ ]] || die 'Invalid operation'
     opened=no mounted=no work= mnt= mapping=production-$$
     trap cleanup_run EXIT
     trap 'exit 130' INT TERM HUP

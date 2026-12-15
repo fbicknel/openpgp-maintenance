@@ -12,9 +12,10 @@ pick maintain.sh check_routes
 pick maintain.sh check
 pick rehearse.sh fingerprints
 sed -n '/^files=(/p; /^all=(/p' recovery-body.sh
-for f in setup_agent validate_set release_drive cleanup_run bind_drive auth_test; do
+for f in setup_agent validate_set release_drive cleanup_run auth_test; do
     pick recovery-body.sh "$f"
 done
+pick recovery-body.sh bind_drive | sed '/^    mount -t ext4/i\    clean_ext4 "$mapped"'
 pick persist-body.sh inventory
 pick persist-body.sh with_certificate
 pick copy-body.sh select_drive

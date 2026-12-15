@@ -1,4 +1,4 @@
-OPENPGP   /   2    RECOVERY RECORD                    REVIEW DRAFT
+OPENPGP   /   2    RECOVERY RECORD                    prod1
 No passphrases, PINs, secret key data or revocation contents.
 
 Kit revision __________  Generation ______________  UTC __________
@@ -10,6 +10,9 @@ S   ________________________________________
 E   ________________________________________
 A   ________________________________________
 Historical keys attached ____ pages     Total keys recorded ______
+
+Independent historical plaintext SHA-256 (keep master private)
+________________________________________________________________
 
 ONE SHARED BACKUP MANIFEST   /   SHA-256
 ________________________________________________________________
