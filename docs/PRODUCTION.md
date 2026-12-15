@@ -173,27 +173,40 @@ Run each following command separately. Wait for final PASS and exit 0
 before continuing. Confirmation words are hidden. Enter disk credentials
 only at cryptsetup, key credentials only at OpenPGP or SSH prompts.
 
-## 3. Identify and prove the original
+## 3. Identify and test the source backup
 
-After section 2, remove drive 1. Leave the boot USB connected and insert
-the original 128 GB encrypted Samsung backup. Keep drive 2 disconnected. Follow the approval sequence. Never attach the original
-to an online host for this operation.
+After section 2, remove drive 1. Leave the AlmaLinux boot drive connected.
+Insert **original backup 1**, the 128 GB Samsung encrypted production
+backup selected by MASTER_SERIAL in section 1. Keep original backup 2
+and both small drives disconnected. On THAT run `lsblk -d -o NAME,SIZE,SERIAL`
+and compare the full serials to BOOT_SERIAL and MASTER_SERIAL. Stop on
+a mismatch. Keep both original backups off online hosts.
 
-1. With inventory permission run `p inventory`. Enter the original disk's
-   LUKS credential. Review the numbered file list locally. Do not send
-   screenshots of private filenames. A PASS here means only that the
-   read-only scan and cleanup succeeded.
-2. Identify one complete secret export or pubring.kbx with adjacent
-   private-keys-v1.d, its armored revocation certificate and an encrypted
-   test file for the intended E subkey. If any are absent or ambiguous,
-   preserve the source and stop for layout review. No file is optional.
-3. With permission for RAM testing run `p inspect`. Unlock the original.
+You decide whether to run each command. There is no separate approval
+command. Neither step authorizes erasing a drive or writing a backup.
+
+1. For a read-only file list run `p inventory`. Enter original backup 1's
+   LUKS credential. Keep filenames private. PASS confirms the scan and
+   cleanup only. Leave the relocked source connected.
+2. Before importing anything into RAM, identify these three files locally
+   in the numbered list, in order.
+
+   - A complete secret key export or `pubring.kbx` with corresponding
+     `private-keys-v1.d/*.key` files in the same GnuPG home.
+   - The matching armored revocation certificate.
+   - A known ciphertext encrypted to the intended E subkey. You also
+     need an independent SHA-256 of its original plaintext.
+
+   If anything is missing or uncertain, stop here. Preserve both original
+   backups and both practice drives. Do not guess file numbers.
+3. When ready to test the identity in RAM, run `p inspect` and unlock
+   original backup 1 again.
    After it closes, enter those three file numbers in that order. Compare
    the complete C/S/E/A fingerprints and expirations to independent records.
    Type MATCH only on full agreement. Compare the decrypted plaintext
    digest with the independently known value and type MATCH. Never enter
-   a password at a confirmation. Verify all results in section 6.
-4. Require PASS. Disconnect the relocked master. Approve copying the
+   a password at a confirmation. Check the key tests listed in section 6. This is not a cold restore.
+4. Require PASS. Disconnect relocked original backup 1. Approve copying the
    entire inventory before proceeding. Both copies include all regular
    files, including hidden files, historical material and ownertrust data.
    No ownertrust or source configuration is activated automatically.
@@ -214,7 +227,7 @@ Never infer usability of a historical key from a successful file copy.
 
 ## 4. Repurpose drive 1 and drive 2 individually
 
-Original disconnected. Complete all rows for drive 1, then repeat for drive 2 alone.
+Keep both original backups disconnected. Complete all rows for drive 1, then repeat for drive 2 alone.
 Read each row separately. **Only init may destroy a practice partition.**
 Require explicit owner approval for each. If you cannot positively identify
 the practice data and disk, stop. Do not use these commands on a replacement
@@ -239,7 +252,7 @@ then type DEVICE. Check the profile below against lsblk on first use.
 
 ## 5. Migrate to drive 1
 
-Remove drive 2. Connect the original alone alongside the boot USB. Run
+Remove drive 2. Connect original backup 1 alone alongside the boot USB. Run
 `p migrate`. Repeat the approved selections and comparisons from section 3.
 After the tests, capture the complete GENERATION 1 line before typing
 RECORDED. This value exists only on THAT. Frame just the label and 64
@@ -258,7 +271,7 @@ covers sorted names, empty directories, file hashes and the three selection
 files. It is computed from the RAM bundle. Never replace it with one
 obtained from a backup.
 
-At the reverse-video exchange prompt remove the closed original and insert
+At the reverse-video exchange prompt remove relocked original backup 1 and insert
 drive 1. No typing during the wait. Ctrl+C cancels. Verify DEVICE. Unlock drive 1
 read-only to check it is empty. Check the displayed identity before
 typing SAVE 1. Unlock for write, then again for read-only comparison.
@@ -291,7 +304,7 @@ empty check and readback sequence with SAVE 2. Power off per section 8.
 Cold recover drive 2 under section 6, then power off.
 
 Accept only after two independent cold recoveries of the same generation.
-Preserve the original. Store drive 1 and drive 2 separately, each with a checked
+Preserve both original backups. Store drive 1 and drive 2 separately, each with a checked
 recovery sheet. Keep an independent master and the kit record elsewhere.
 Keep all passwords separate. No credential change or retirement is implied.
 
