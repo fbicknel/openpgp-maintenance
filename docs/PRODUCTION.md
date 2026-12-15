@@ -86,7 +86,24 @@ set -o pipefail
 bash bundle-production.sh | sha256sum
 ```
 
-Enter that digest on [the kit sheet](KIT-RECORD.txt). Connect A alone
+Keep this terminal open with the exported identifiers. Preview and print
+on THIS with the trusted default Letter printer. Check the preview first.
+The programs never submit a job without --print. The printout combines
+the public C/S/E/A fingerprints from the pinned release keyring with the
+two RAM checks, release references and the four retained boot-region hashes.
+It does not establish the provenance of your local trust record or replace
+checking the disk geometry. Compare it with the independent inventory.
+
+```bash
+bash print-record.sh kit
+bash print-record.sh kit --print
+```
+
+For just the four public fingerprints, use `bash print-record.sh keys --print`
+without setting up the device profile. Keep the original records.
+No private key export or disk unlock is needed to print either sheet.
+
+Connect A alone
 to THIS, leave both partitions unmounted and encrypted data locked.
 Run the first command. Check readback and all 64 digits. Remove A and
 repeat with B alone using the second command.
@@ -218,8 +235,19 @@ then type DEVICE. Check the profile below against lsblk on first use.
 
 Remove B. Connect the original alone alongside the boot USB. Run
 `p migrate`. Repeat the approved selections and comparisons from section 3.
-After the tests, record the entire GENERATION 1 digest on the
-[recovery sheet](PRODUCTION-RECORD.txt) before typing RECORDED. This digest
+After the tests, capture the complete GENERATION 1 line before typing
+RECORDED. This value exists only on THAT. Frame just the label and 64
+hex digits, excluding all prompts and other screen contents. Keep the
+original offline reference. If using a trusted camera with sync disabled,
+print the cropped image on THIS with the following command, substituting
+its local filename. Check legibility and all digits against THAT. Attach
+it to the [recovery sheet](PRODUCTION-RECORD.txt). Do not use OCR as
+the reference or attach a network printer to THAT.
+
+```bash
+lp -o fit-to-page generation-1.jpg
+```
+ This digest
 covers sorted names, empty directories, file hashes and the three selection
 files. It is computed from the RAM bundle. Never replace it with one
 obtained from a backup.
