@@ -13,7 +13,7 @@ A successful build or diagnostic alone cannot qualify the new driver.
 - Locked original Samsung whole-device LUKS backup, plus another known
   recovery path. Preserve both throughout. Do not attach the original
   to THIS. Leave unrelated media and YubiKeys disconnected.
-- Two individually marked small USB sticks. A means 1, B means 2.
+- Two small USB sticks. **Drive 1 = A** and **drive 2 = B** on earlier sheets.
   Each must still hold the completed three-generation practice layout.
   Replacing partition 2 destroys that stick's rehearsal data. Leave the
   GPG-VERIFY partition and partition table intact.
@@ -103,10 +103,10 @@ For just the four public fingerprints, use `bash print-record.sh keys --print`
 without setting up the device profile. Keep the original records.
 No private key export or disk unlock is needed to print either sheet.
 
-Connect A alone
+Connect drive 1 alone
 to THIS, leave both partitions unmounted and encrypted data locked.
-Run the first command. Check readback and all 64 digits. Remove A and
-repeat with B alone using the second command.
+Run the first command. Check readback and all 64 digits. Remove drive 1 and
+repeat with drive 2 alone using the second command.
 
 ```bash
 bash stage-backup-tool.sh 1 production
@@ -120,12 +120,12 @@ An existing prod1 blocks staging. Investigate instead of overwriting.
 
 Disconnect cables and disable radios. Boot the authenticated USB into
 rescue mode, skip mounting the installed system and enter the shell.
-**First boot for inventory (section 3) — insert drive 1 (A) now.**
-Its USB serial is `1120511247854140386`. Leave drive 2 (B) and the
+**First boot for inventory (section 3) — insert drive 1 now.**
+Its USB serial is `1120511247854140386`. Leave drive 2 and the
 original encrypted Samsung backup disconnected.
 
 For a cold recovery (section 6), insert only the drive being recovered
-alongside the boot USB. Use A for the first recovery and B (serial
+alongside the boot USB. Use drive 1 for the first recovery and drive 2 (serial
 `2990651495650493218`) for the second. Both have the same GPG-VERIFY
 label. Check the UTC clock, full serials and mounts before proceeding.
 
@@ -175,8 +175,8 @@ only at cryptsetup, key credentials only at OpenPGP or SSH prompts.
 
 ## 3. Identify and prove the original
 
-After section 2 with A, remove A. Attach the original alone alongside
-the boot drive. Follow the approval sequence. Never attach the original
+After section 2, remove drive 1. Leave the boot USB connected and insert
+the original 128 GB encrypted Samsung backup. Keep drive 2 disconnected. Follow the approval sequence. Never attach the original
 to an online host for this operation.
 
 1. With inventory permission run `p inventory`. Enter the original disk's
@@ -212,15 +212,15 @@ decryption keys, missing revocation material, token-only keys, a keyboxd
 database or divergent exports require separate review before any erase.
 Never infer usability of a historical key from a successful file copy.
 
-## 4. Repurpose A and B individually
+## 4. Repurpose drive 1 and drive 2 individually
 
-Original disconnected. Complete all rows for A, then repeat for B alone.
+Original disconnected. Complete all rows for drive 1, then repeat for drive 2 alone.
 Read each row separately. **Only init may destroy a practice partition.**
 Require explicit owner approval for each. If you cannot positively identify
 the practice data and disk, stop. Do not use these commands on a replacement
 kit or on a partially prepared destination.
 
-| Operation | A | B |
+| Operation | drive 1 | drive 2 |
 |---|---|---|
 | Verify three practice sets read-only using the old disk password | `p check 1` | `p check 2` |
 | Repeat verification and replace partition 2 | `p init 1` | `p init 2` |
@@ -234,12 +234,12 @@ then type DEVICE. Check the profile below against lsblk on first use.
 
 | Drive | USB serial | Public UUID | Partition 2 PARTUUID |
 |---|---|---|---|
-| A | 1120511247854140386 | 7a194d33-0374-4182-8b91-7ed94302c485 | 2a317382-fcd3-4743-b72a-aac379005ad4 |
-| B | 2990651495650493218 | 9bb5b0f6-5d79-4771-8476-bc7e6dc383fc | e0a398ab-757f-4297-851b-6abaf12d514d |
+| drive 1 | 1120511247854140386 | 7a194d33-0374-4182-8b91-7ed94302c485 | 2a317382-fcd3-4743-b72a-aac379005ad4 |
+| drive 2 | 2990651495650493218 | 9bb5b0f6-5d79-4771-8476-bc7e6dc383fc | e0a398ab-757f-4297-851b-6abaf12d514d |
 
-## 5. Migrate to A
+## 5. Migrate to drive 1
 
-Remove B. Connect the original alone alongside the boot USB. Run
+Remove drive 2. Connect the original alone alongside the boot USB. Run
 `p migrate`. Repeat the approved selections and comparisons from section 3.
 After the tests, capture the complete GENERATION 1 line before typing
 RECORDED. This value exists only on THAT. Frame just the label and 64
@@ -259,7 +259,7 @@ files. It is computed from the RAM bundle. Never replace it with one
 obtained from a backup.
 
 At the reverse-video exchange prompt remove the closed original and insert
-A. No typing during the wait. Ctrl+C cancels. Verify DEVICE. Unlock A
+drive 1. No typing during the wait. Ctrl+C cancels. Verify DEVICE. Unlock drive 1
 read-only to check it is empty. Check the displayed identity before
 typing SAVE 1. Unlock for write, then again for read-only comparison.
 Require readback PASS and exit 0. Record readback only. Follow section 8.
@@ -267,7 +267,7 @@ Require readback PASS and exit 0. Record readback only. Follow section 8.
 ## 6. Cold recovery
 
 Start from power off with the boot USB alone. Follow section 2 and
-insert the drive being tested at the rescue shell. Use `p restore 1` for A or `p restore 2` for B.
+insert the drive being tested at the rescue shell. Use `p restore 1` for drive 1 or `p restore 2` for drive 2.
 Verify DEVICE, unlock read-only, compare the entire generation digest
 against the original reference and type MATCH. The tool closes the
 disk and tests a new RAM copy. Require all of the following.
@@ -281,17 +281,17 @@ disk and tests a new RAM copy. Require all of the following.
   revokes only a separate public RAM copy.
 - [ ] Final functional recovery PASS, cleanup and exit 0. Record separately.
 
-## 7. Copy the verified generation to B
+## 7. Copy the verified generation to drive 2
 
-Only after A passes section 6, leave A connected in the same isolated
+Only after drive 1 passes section 6, leave drive 1 connected in the same isolated
 session. Run `p copy`. Type PASS to attest that independent recovery.
-The tool reopens A, checks the reference and repeats the functional
-proof. Exchange A for B only at the wait banner. Follow the same DEVICE,
+The tool reopens drive 1, checks the reference and repeats the functional
+proof. Exchange drive 1 for drive 2 only at the wait banner. Follow the same DEVICE,
 empty check and readback sequence with SAVE 2. Power off per section 8.
-Cold recover B under section 6, then power off.
+Cold recover drive 2 under section 6, then power off.
 
 Accept only after two independent cold recoveries of the same generation.
-Preserve the original. Store A and B separately, each with a checked
+Preserve the original. Store drive 1 and drive 2 separately, each with a checked
 recovery sheet. Keep an independent master and the kit record elsewhere.
 Keep all passwords separate. No credential change or retirement is implied.
 
@@ -306,4 +306,4 @@ On error, missing PASS, uncertain write, power loss or mismatch, stop.
 Preserve any .pending directory and the source. Leave devices attached
 until cleanly closed or fully powered off. Record only the stage and
 sanitized error. Inspect read-only before any retry. Never reinitialize
-a failed write or proceed to B after failure of A.
+a failed write or proceed to drive 2 after failure of drive 1.

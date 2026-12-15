@@ -17,13 +17,13 @@ ________________________________________________________________
 ONE SHARED BACKUP MANIFEST   /   SHA-256
 ________________________________________________________________
 
-A   Physical label ______________  Serial _________________________
+1 (A) Physical label ______________  Serial _________________________
     Public filesystem UUID ____________________________________
     Private partition UUID ____________________________________
     LUKS UUID              ____________________________________
     [ ] Readback   [ ] Independent cold recovery   UTC __________
 
-B   Physical label ______________  Serial _________________________
+2 (B) Physical label ______________  Serial _________________________
     Public filesystem UUID ____________________________________
     Private partition UUID ____________________________________
     LUKS UUID              ____________________________________
