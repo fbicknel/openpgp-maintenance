@@ -120,8 +120,14 @@ An existing prod1 blocks staging. Investigate instead of overwriting.
 
 Disconnect cables and disable radios. Boot the authenticated USB into
 rescue mode, skip mounting the installed system and enter the shell.
-Connect only the requested verification drive alongside the boot USB.
-Check the UTC clock, serials and mounts.
+**First boot for inventory (section 3) — insert drive 1 (A) now.**
+Its USB serial is `1120511247854140386`. Leave drive 2 (B) and the
+original encrypted Samsung backup disconnected.
+
+For a cold recovery (section 6), insert only the drive being recovered
+alongside the boot USB. Use A for the first recovery and B (serial
+`2990651495650493218`) for the second. Both have the same GPG-VERIFY
+label. Check the UTC clock, full serials and mounts before proceeding.
 
 ```bash
 date -u
@@ -260,8 +266,8 @@ Require readback PASS and exit 0. Record readback only. Follow section 8.
 
 ## 6. Cold recovery
 
-Boot from power off with only the boot USB and the drive being tested.
-Repeat section 2. Use `p restore 1` for A or `p restore 2` for B.
+Start from power off with the boot USB alone. Follow section 2 and
+insert the drive being tested at the rescue shell. Use `p restore 1` for A or `p restore 2` for B.
 Verify DEVICE, unlock read-only, compare the entire generation digest
 against the original reference and type MATCH. The tool closes the
 disk and tests a new RAM copy. Require all of the following.
