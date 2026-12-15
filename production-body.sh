@@ -59,8 +59,79 @@ choose() {
     [[ $n =~ ^[1-9][0-9]{0,3}$ && $n -le ${#candidates[@]} ]] || die 'Invalid selection'
     selected=${candidates[n-1]}
 }
+# Legacy export profile. Compare locally generated checksums, never
+# interpret paths supplied by the backup or execute source configuration.
+legacy_layout() (
+    cd "$1"
+    shopt -s nullglob dotglob
+    local f got name hash
+    local -a revs=(*.rev)
+    local -A expected=() seen=()
+    [[ ${#revs[@]} == 1 ]] || die 'Expected one revocation file'
+    if [[ -f secret-key.asc ]]; then f=secret-key.asc; else f=secret-key.ac; fi
+    for name in "$f" public-key.asc secret-subkeys.asc "${revs[0]}" SHA256SUMS; do
+        [[ -s $name && -f $name && ! -L $name && $name != -* ]] || die 'Missing export component'
+        expected[$name]=1
+    done
+    for name in *; do
+        if [[ $name == lost+found && -d $name && ! -L $name ]]; then
+            local contents=(lost+found/*)
+            [[ ${#contents[@]} == 0 ]] || die 'Recovery data present'
+        else
+            [[ ${expected[$name]:-} ]] || die 'Unexpected export component'
+        fi
+    done
+    tr -d '\000' < SHA256SUMS | cmp - SHA256SUMS || die 'Binary checksum list'
+    while IFS= read -r got || [[ -n $got ]]; do
+        [[ $got =~ ^([a-fA-F0-9]{64})[[:blank:]][\ *](.*)$ ]] || die 'Malformed checksum entry'
+        hash=${BASH_REMATCH[1]}
+        name=${BASH_REMATCH[2]#./}
+        [[ $name =~ ^[a-zA-Z0-9._-]+$ && $name != SHA256SUMS && ${expected[$name]:-} && ! ${seen[$name]:-} ]] ||
+            die 'Unknown or repeated checksum entry'
+        seen[$name]=1
+        [[ $(sha256sum < "$name" | cut -d' ' -f1) == "${hash,,}" ]] || die 'Original checksum mismatch'
+    done < SHA256SUMS
+    [[ ${#seen[@]} == 4 ]] || die 'Incomplete original checksum list'
+    printf './%s\n' "$f" "${revs[0]}"
+)
+legacy_paths() {
+    local -a pair
+    banner 'Checking original SHA256SUMS against all four export files'
+    legacy_layout "$1/data" > "$work/verified-paths"
+    mapfile -t pair < "$work/verified-paths"
+    [[ ${#pair[@]} == 2 ]] || die 'Missing export pair'
+    printf '%s\n' "${pair[0]}" > "$work/expected-key"
+    printf '%s\n' "${pair[1]}" > "$work/expected-rev"
+    echo 'Found full secret export, public key, secret subkeys and revocation certificate.'
+}
+challenge_test() {
+    local root=$1 mode=$2 f
+    for f in public-key.asc secret-subkeys.asc; do
+        gpg --no-options --with-colons --with-subkey-fingerprint --show-keys "$root/data/$f" |
+            awk -F: '$1=="fpr"{print $10}' | sort > exported
+        sort fingerprints.txt | cmp - exported || die 'Exported fingerprint set differs'
+    done
+    if [[ $mode == create ]]; then
+        banner 'E | Creating a new recovery challenge in RAM'
+        cat /proc/sys/kernel/random/uuid > plain
+        sha256sum < plain > "$root/challenge.sha256"
+        gpg --no-options --no-encrypt-to --trust-model always --recipient "${keys[2]}!" \
+            --output "$root/challenge.gpg" --encrypt plain
+    fi
+    banner 'E | Decrypting the saved migration challenge and comparing automatically'
+    gpg --no-options --status-fd 3 --decrypt "$root/challenge.gpg" 3>status |
+        sha256sum | cmp - "$root/challenge.sha256" || die 'Migration challenge failed'
+    echo 'Migration challenge matched. Historical decryption remains untested.'
+}
+
 plan() {
     local root=$1
+    if [[ -e $root/data/SHA256SUMS || -e $root/data/secret-key.ac || -e $root/data/secret-key.asc ]]; then
+        legacy_paths "$root"
+        cp "$work/expected-key" "$root/key"
+        cp "$work/expected-rev" "$root/rev"
+        return
+    fi
     catalog "$root/data"
     choose 'Full secret export or pubring.kbx'
     printf '%s\n' "$selected" > "$root/key"
@@ -99,7 +170,13 @@ load_identity() {
     confirm MATCH
 }
 prove() {
-    local root=$1
+    local root=$1 mode=${2:-restore} legacy=no
+    if [[ -e $root/data/SHA256SUMS || -e $root/data/secret-key.ac || -e $root/data/secret-key.asc ]]; then
+        legacy=yes
+        legacy_paths "$root"
+        cmp "$work/expected-key" "$root/key"
+        cmp "$work/expected-rev" "$root/rev"
+    fi
     mkdir "$work/check"
     cd "$work/check"
     export GNUPGHOME=$work/home
@@ -108,11 +185,15 @@ prove() {
     resolve "$root" key
     banner 'OPENPGP | Existing key credentials'
     load_identity "$selected"
-    resolve "$root" message
-    banner 'E | Compare plaintext SHA-256 with independent known value'
-    gpg --no-options --status-fd 3 --decrypt "$selected" 3>status | sha256sum
+    if [[ $legacy == yes ]]; then
+        challenge_test "$root" "$mode"
+    else
+        resolve "$root" message
+        banner 'E | Compare plaintext SHA-256 with independent known value'
+        gpg --no-options --status-fd 3 --decrypt "$selected" 3>status | sha256sum
+        confirm MATCH
+    fi
     grep -Fq "[GNUPG:] DECRYPTION_KEY ${keys[2]} ${keys[0]} " status || die 'Unexpected decryption key'
-    confirm MATCH
     banner 'S | Sign and verify fresh challenge'
     cat /proc/sys/kernel/random/uuid > fresh
     gpg --no-options --local-user "${keys[1]}!" --detach-sign fresh
@@ -331,7 +412,7 @@ main() {
                 duplicate "$mnt" "$work/set/data"
                 release_drive
                 plan "$work/set"
-                prove "$work/set"
+                prove "$work/set" create
                 result='Source functional checks passed. No backups written.'
                 if [[ $1 == migrate ]]; then
                     reference "$work/set"

@@ -1,6 +1,6 @@
 # Move the existing identity to two encrypted drives
 
-**Operator procedure • prod1 • hardware qualification pending.** Use this
+**Operator procedure • prod2 • hardware qualification pending.** Use this
 procedure in order. Keep the signed 0.1.4 diagnostics and the separately
 reviewed migration driver together. Never substitute a rehearsal script.
 A successful build or diagnostic alone cannot qualify the new driver.
@@ -18,8 +18,8 @@ A successful build or diagnostic alone cannot qualify the new driver.
   Replacing partition 2 destroys that stick's rehearsal data. Leave the
   GPG-VERIFY partition and partition table intact.
 - Independent trust record for the boot kit, known primary and S/E/A
-  fingerprints and dates, revocation certificate and known encrypted
-  sample with independent plaintext SHA-256. Have the old rehearsal
+  fingerprints and dates, revocation certificate and original
+  SHA256SUMS for the five-file export. Have the old rehearsal
   disk credentials and two fresh independent production disk credentials.
   Never record passphrases on these sheets.
 
@@ -114,7 +114,7 @@ bash stage-backup-tool.sh 2 production
 ```
 
 The public copy contains identifiers. No private files belong there.
-An existing prod1 blocks staging. Investigate instead of overwriting.
+Leave prod1 untouched. An existing prod2 blocks staging. Investigate instead of overwriting.
 
 ## 2. Start each cold session on THAT
 
@@ -147,7 +147,7 @@ umask 077
 mkdir /tmp/v
 mount -o loop,ro,noload,nodev,nosuid,noexec LABEL=GPG-VERIFY /tmp/v
 cp /tmp/v/0.1.4/ceremony.sh /tmp/c
-cp /tmp/v/prod1 /tmp/p
+cp /tmp/v/prod2 /tmp/p
 umount /tmp/v
 sha256sum /tmp/{c,p}
 ```
@@ -173,6 +173,34 @@ Run each following command separately. Wait for final PASS and exit 0
 before continuing. Confirmation words are hidden. Enter disk credentials
 only at cryptsetup, key credentials only at OpenPGP or SSH prompts.
 
+### Continuing from a successful prod1 inventory
+
+Keep the same isolated session only if section 2 passed and isolation
+has been maintained. Confirm the original relocked and unmounted, then
+remove it. On THIS, use the same exported identifiers from section 1,
+print the updated kit sheet and stage prod2 on each small drive in turn.
+Compare both staging digests with the new sheet. No change to the 0.1.4
+ceremony or either private partition is required.
+
+On THAT insert drive 1 alone alongside the boot drive, check its serial,
+and use the existing empty /tmp/v mount point. Stop on any error.
+
+```bash
+mount -o loop,ro,noload,nodev,nosuid,noexec LABEL=GPG-VERIFY /tmp/v
+cp /tmp/v/prod2 /tmp/p2
+umount /tmp/v
+sha256sum /tmp/p2
+```
+
+Compare all 64 digits with the new prod2 digest before switching commands.
+
+```bash
+p() { bash /tmp/p2 "$@"; }
+```
+
+Remove drive 1, reconnect original backup 1 and check its full serial.
+Resume at section 3 step 2. After a reboot use section 2 as written.
+
 ## 3. Identify and test the source backup
 
 After section 2, remove drive 1. Leave the AlmaLinux boot drive connected.
@@ -188,24 +216,30 @@ command. Neither step authorizes erasing a drive or writing a backup.
 1. For a read-only file list run `p inventory`. Enter original backup 1's
    LUKS credential. Keep filenames private. PASS confirms the scan and
    cleanup only. Leave the relocked source connected.
-2. Before importing anything into RAM, identify these three files locally
-   in the numbered list, in order.
+2. For the original five-file backup, expect one .rev, SHA256SUMS,
+   public-key.asc, secret-key.asc (or secret-key.ac) and secret-subkeys.asc.
+   No test message or file numbers are needed. Keep original backup 2 offline.
+3. Run `p inspect`. Unlock original backup 1. After closing the drive,
+   prod2 checks that SHA256SUMS covers each of the four files exactly
+   once and that the contents match. This detects inconsistency. The
+   checksum list travels with the files and cannot authenticate their origin.
+   If asked for file numbers on this layout, stop and check the driver.
 
-   - A complete secret key export or `pubring.kbx` with corresponding
-     `private-keys-v1.d/*.key` files in the same GnuPG home.
-   - The matching armored revocation certificate.
-   - A known ciphertext encrypted to the intended E subkey. You also
-     need an independent SHA-256 of its original plaintext.
+   Enter the existing OpenPGP credential when prompted. Compare all
+   C/S/E/A fingerprints and expirations with independent records.
+   Type MATCH only on full agreement. The driver checks the fingerprint
+   sets in the separate public and subkey exports, then encrypts a fresh
+   challenge for E and checks decryption automatically. This inspection
+   challenge is discarded with the RAM session. Check the remaining key
+   tests in section 6. This is not a cold restore.
 
-   If anything is missing or uncertain, stop here. Preserve both original
-   backups and both practice drives. Do not guess file numbers.
-3. When ready to test the identity in RAM, run `p inspect` and unlock
-   original backup 1 again.
-   After it closes, enter those three file numbers in that order. Compare
-   the complete C/S/E/A fingerprints and expirations to independent records.
-   Type MATCH only on full agreement. Compare the decrypted plaintext
-   digest with the independently known value and type MATCH. Never enter
-   a password at a confirmation. Check the key tests listed in section 6. This is not a cold restore.
+   **Other layouts only.** For a previously reviewed source without these
+   export markers, the manual selection path requires a full secret export
+   or pubring.kbx with adjacent private-keys-v1.d, an armored revocation
+   certificate and a known ciphertext. Enter their displayed numbers in
+   that order. In addition to fingerprint checks, compare the decrypted
+   plaintext SHA-256 to its independent reference before typing MATCH.
+   If any required item is missing or ambiguous, stop.
 4. Require PASS. Disconnect relocked original backup 1. Approve copying the
    entire inventory before proceeding. Both copies include all regular
    files, including hidden files, historical material and ownertrust data.
@@ -253,7 +287,10 @@ then type DEVICE. Check the profile below against lsblk on first use.
 ## 5. Migrate to drive 1
 
 Remove drive 2. Connect original backup 1 alone alongside the boot USB. Run
-`p migrate`. Repeat the approved selections and comparisons from section 3.
+`p migrate`. Repeat the comparisons in section 3.
+For the five-file layout prod2 creates one new challenge for this migration.
+It saves its ciphertext and expected digest in the generation alongside
+the unchanged original files. Neither original backup is modified.
 After the tests, capture the complete GENERATION 1 line before typing
 RECORDED. This value exists only on THAT. Frame just the label and 64
 hex digits, excluding all prompts and other screen contents. Keep the
@@ -266,9 +303,9 @@ the reference or attach a network printer to THAT.
 ```bash
 lp -o fit-to-page generation-1.jpg
 ```
- This digest
-covers sorted names, empty directories, file hashes and the three selection
-files. It is computed from the RAM bundle. Never replace it with one
+
+The generation digest covers sorted names, directories and all file
+hashes, including the selections and any saved challenge. It is computed from the RAM bundle. Never replace it with one
 obtained from a backup.
 
 At the reverse-video exchange prompt remove relocked original backup 1 and insert
@@ -286,8 +323,11 @@ against the original reference and type MATCH. The tool closes the
 disk and tests a new RAM copy. Require all of the following.
 
 - [ ] Complete inventory and expected fingerprints and dates. Type MATCH.
-- [ ] E decrypts the selected original ciphertext with the correct subkey.
-  Check the plaintext SHA-256 and type MATCH.
+- [ ] E decrypts the saved migration challenge with the correct subkey.
+  Both drives must pass the automatic digest comparison without creating
+  another challenge. This does not prove decryption of older messages.
+  Only for the manual selection path, check the historical plaintext
+  SHA-256 and type MATCH.
 - [ ] S signs and verifies a fresh random challenge.
 - [ ] A passes local SSH signing and verification. Use its OpenPGP credential.
 - [ ] C certifies a temporary UID in RAM. The revocation certificate

@@ -80,6 +80,27 @@ reference disk/production-1
 reject practice disk
 mkdir mock mock/lost+found mock/.pending
 reject empty_target mock
+mkdir legacy legacy/data
+(
+    cd legacy/data
+    for f in public-key.asc secret-key.ac secret-subkeys.asc abc.rev; do echo "$f" > "$f"; done
+    sha256sum ./* > SHA256SUMS
+)
+plan "$tmp/legacy"
+[[ $(cat legacy/key) == ./secret-key.ac ]]
+cp legacy/data/SHA256SUMS sums
+head -3 sums > legacy/data/SHA256SUMS
+reject plan "$tmp/legacy"
+cat sums sums > legacy/data/SHA256SUMS
+reject plan "$tmp/legacy"
+sed 's|./public-key.asc|../public-key.asc|' sums > legacy/data/SHA256SUMS
+reject plan "$tmp/legacy"
+cp sums legacy/data/SHA256SUMS
+touch legacy/data/secret-key.asc
+reject plan "$tmp/legacy"
+rm legacy/data/secret-key.asc
+echo bad >> legacy/data/public-key.asc
+reject plan "$tmp/legacy"
 echo 'Layout and integrity refusals passed'
 # Real disposable key and two input formats. The shipped tool contains
 # no identity override, key generation or passphrase injection option.
@@ -93,7 +114,12 @@ gpg --quick-add-key "$fp" ed25519 sign 1y
 gpg --quick-add-key "$fp" cv25519 encr 1y
 gpg --quick-add-key "$fp" ed25519 auth 1y
 fingerprints > ids
-mkdir set set/data
+mkdir set set/data actual actual/data
+gpg --armor --export-secret-keys > actual/data/secret-key.asc
+gpg --armor --export-secret-subkeys > actual/data/secret-subkeys.asc
+gpg --armor --export > actual/data/public-key.asc
+cp "$GNUPGHOME/openpgp-revocs.d/$fp.rev" actual/data/
+(cd actual/data && sha256sum * > SHA256SUMS)
 gpg --export-secret-keys > set/data/export
 cp "$GNUPGHOME/openpgp-revocs.d/$fp.rev" set/data/revoke
 echo known | gpg --trust-model always --recipient "$fp" --encrypt > set/data/cipher
@@ -117,3 +143,25 @@ for file in export home/pubring.kbx; do
     gpgconf --homedir "$work/revtest" --kill all
 done
 echo 'Both production source formats recovered using disposable keys'
+cd "$tmp"
+work=$(mktemp -d "$tmp/w.XXXXXX")
+plan "$tmp/actual"
+prove "$tmp/actual" create
+gpgconf --kill all
+gpgconf --homedir "$work/revtest" --kill all
+cd "$tmp"
+sha256sum actual/challenge.* > saved
+for n in 1 2; do
+    work=$(mktemp -d "$tmp/w.XXXXXX")
+    duplicate "$tmp/actual" "$work/set"
+    prove "$work/set"
+    gpgconf --kill all
+    gpgconf --homedir "$work/revtest" --kill all
+    cd "$tmp"
+    sha256sum -c saved
+done
+echo bad > actual/challenge.sha256
+work=$(mktemp -d "$tmp/w.XXXXXX")
+reject prove "$tmp/actual"
+gpgconf --homedir "$work/home" --kill all
+echo 'Five-file source and saved migration challenge passed'

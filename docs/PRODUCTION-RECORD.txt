@@ -1,4 +1,4 @@
-OPENPGP   /   2    RECOVERY RECORD                    prod1
+OPENPGP   /   2    RECOVERY RECORD                    prod2
 No passphrases, PINs, secret key data or revocation contents.
 
 Kit revision __________  Generation ______________  UTC __________
@@ -11,7 +11,8 @@ E   ________________________________________
 A   ________________________________________
 Historical keys attached ____ pages     Total keys recorded ______
 
-Independent historical plaintext SHA-256 (keep master private)
+Five-file source: saved migration challenge checked automatically.
+Only for an existing historical ciphertext, plaintext SHA-256
 ________________________________________________________________
 
 ONE SHARED BACKUP MANIFEST   /   SHA-256
@@ -29,7 +30,7 @@ ________________________________________________________________
     LUKS UUID              ____________________________________
     [ ] Readback   [ ] Independent cold recovery   UTC __________
 
-Cold recovery requires matching inventory, fingerprints, historical
+Cold recovery requires matching inventory, fingerprints, challenge
 decryption, signing, authentication, certification, isolated revocation
 check and clean exit. Record exceptions separately. Any failure blocks
 acceptance.
