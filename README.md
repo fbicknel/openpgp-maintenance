@@ -1,7 +1,7 @@
 # openpgp-maintenance
 Operator-led offline OpenPGP maintenance using authenticated stock rescue media and reviewed scripts.
 
-**Production migration is pending.** Start with the [production manual](docs/PRODUCTION.md) for scope and readiness. Keep production backups locked. The [rehearsal manual](docs/OPERATIONS.md) covers disposable media only. See the [roadmap](docs/ROADMAP.md) and [repository audit](docs/AUDIT.md).
+**Production migration candidate.** Follow the [operator procedure](docs/PRODUCTION.md). The independent prod1 driver requires owner review and hardware qualification. The signed 0.1.4 toolkit remains diagnostic. Keep the [disposable rehearsal](docs/OPERATIONS.md) separate.
 
 Custom images, VM provisioning, SafeStart and VMSEAL are suspended. Their commands remain for historical reference only.
 

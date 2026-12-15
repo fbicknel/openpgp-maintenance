@@ -1,9 +1,10 @@
-OPENPGP   /   1    KIT RECORD                         REVIEW DRAFT
+OPENPGP   /   1    KIT RECORD                         prod1
 Do not use with production keys until the release is approved.
 Keep independently of the USB media. Replace only after requalification.
 
 Kit revision __________  Release __________  Verified UTC __________
-Boot serial ______________________  GPT UUID ________________________
+Boot serial ______________________
+GPT UUID ____________________________________
 Sector bytes ______  Total sectors __________
 Toolkit UUID ____________________________________
 
@@ -24,11 +25,12 @@ Keyring SHA-256
 ________________________________________________________________
 Signed toolkit manifest SHA-256
 ________________________________________________________________
-Production ceremony SHA-256 (RAM copy, check before execution)
+0.1.4 ceremony SHA-256 (RAM copy, check before execution)
 ________________________________________________________________
 
 [ ] Vendor signature and ISO checked   [ ] Boot regions checked
 [ ] Signed release and payload checked [ ] Both public copies checked
 
-Use only the authenticated ceremony and its verified payload.
-No additional standalone scripts are covered by this sheet.
+Reviewed prod1 SHA-256 (both public copies and RAM copy)
+________________________________________________________________
+Driver commit ________________________________________

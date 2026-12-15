@@ -1,182 +1,275 @@
-# Move an existing OpenPGP identity to two encrypted USB drives
+# Move the existing identity to two encrypted drives
 
-**Review draft • no production release yet • stop after section 1.**
+**Operator procedure • prod1 • hardware qualification pending.** Use this
+procedure in order. Keep the signed 0.1.4 diagnostics and the separately
+reviewed migration driver together. Never substitute a rehearsal script.
+A successful build or diagnostic alone cannot qualify the new driver.
 
-The disposable tests proved recovery on the spare laptop. Release 0.1.4
-ends at diagnostics. The p54–p67 tools handle practice data. Never point
-them at a production source or use their hashes as production references.
-Sections 2–8 specify the procedure the release must support. They cannot
-yet be followed at the keyboard. Do not improvise missing commands.
+## 1. Equipment and preparation on THIS
 
-## 1. Gather the kit and check readiness
+- Trusted workstation THIS and spare offline laptop THAT on AC power.
+  Use the verified stock AlmaLinux 10.3 x86_64_v2 DVD/toolkit on the
+  fast Samsung USB and a matching USB 3.1 or faster port.
+- Locked original Samsung whole-device LUKS backup, plus another known
+  recovery path. Preserve both throughout. Do not attach the original
+  to THIS. Leave unrelated media and YubiKeys disconnected.
+- Two individually marked small USB sticks. A means 1, B means 2.
+  Each must still hold the completed three-generation practice layout.
+  Replacing partition 2 destroys that stick's rehearsal data. Leave the
+  GPG-VERIFY partition and partition table intact.
+- Independent trust record for the boot kit, known primary and S/E/A
+  fingerprints and dates, revocation certificate and known encrypted
+  sample with independent plaintext SHA-256. Have the old rehearsal
+  disk credentials and two fresh independent production disk credentials.
+  Never record passphrases on these sheets.
 
-Leave the original locked and disconnected. No reboot is needed for this list.
+**Deployment gate.** Review the exact branch and its CI results. Approve
+the migration tool digest independently of the USB. Use the offline
+AlmaLinux host for all private operations. Ubuntu decrypt-after-import
+remains unqualified. Test the device transitions on equivalent expendable
+media before approving live writes. No hardware result is implied here.
 
-- [ ] THIS is the trusted workstation for public software, printed records
-  and reference checks. THAT is the spare laptop with AC power, USB 3.1
-  or better, radios disabled and network cables removed. Only THAT may
-  open secret material. Leave YubiKeys and unrelated storage disconnected.
-- [ ] One fast USB 3.1 or better boot drive with authenticated stock
-  AlmaLinux 10.3 x86_64_v2 DVD and toolkit. Identify the boot drive and
-  source separately. They may have the same model and capacity.
-- [ ] Identify the existing encrypted source and another known recovery
-  path. Record where each is kept privately. If only one copy survives,
-  flag that fact for a preservation plan before proceeding.
-- [ ] Two individually labeled small USB drives A and B. USB 2.0 is fine.
-  Each has a public GPG-VERIFY partition and an encrypted destination
-  partition. Confirm capacity after inventory. A third target is needed
-  only if rolling replacement requires it to preserve two verified paths.
-- [ ] Locate an independent record of the expected primary and subkey
-  fingerprints, a known historical ciphertext with a way to check its
-  plaintext, and credentials for the source. Keep secrets off the form.
-- [ ] Identify who can authorize repurposing each practice partition.
-  Preserve the original and every existing production recovery path.
-
-**STOP here today.** No production source format has been confirmed.
-No production unlock, erase, copy or print job is due. The next release
-must first qualify a read-only inventory on disposable examples of each
-supported layout. Inventory approval alone never permits a write.
-
-## 2. Authenticate the kit and start each offline session
-
-Before releasing these instructions, supply the exact signed version,
-verified commands, expected output and cleanup for each operation below.
-Rehearse the full printed sequence with equivalent disposable inputs.
-Obtain separate owner approval for inventory and for migration. Resolve
-the workstation decryption failure or document how the verified offline
-environment handles all private operations independently of THIS.
-
-1. On THIS, authenticate the vendor signing key independently and verify
-   the signed checksum and exact ISO. Match the physical boot device,
-   sector size, layout and four measured regions to the independent kit
-   record. Check the ISO and EFI partition contents against authenticated
-   media. Modified GPT hashes only establish a local baseline. Unallocated
-   space is outside these measurements. Never adopt a new baseline on a mismatch.
-2. Verify the release signature, signer, keyring and complete payload
-   against independently approved values. Verify both public partitions
-   separately. Print the kit record once per accepted kit revision.
-3. On THAT, boot the verified USB into rescue mode. Skip mounting the
-   installed system. At the rescue shell inspect the following once per boot.
+Use the trusted checkout on THIS. Compare the physical boot serial,
+geometry and partition layout to the independently retained kit record.
+Verify the vendor signature and ISO, then compare the four measured
+regions with the accepted baseline. From the trusted local release
+directory verify the pinned release manifest, keyring, signer and ceremony
+against the original record. The following checks use the original
+directory layout. Stop on any mismatch, missing reference or nonzero exit.
 
 ```bash
-lsblk -o NAME,SIZE,SERIAL,FSTYPE,LABEL,UUID,MOUNTPOINTS
+cd ~/Downloads/gpg-ceremony
+gpgv --keyring "$PWD/almalinux-10-vendor.gpg" CHECKSUM
+sha256sum AlmaLinux-10.3-x86_64_v2-dvd.iso
+lsblk -d -o NAME,SIZE,MODEL,SERIAL
+```
+
+Require independently pinned AlmaLinux 10 key
+EE6DB7B98F5BF5EDD9DA0DE5DEE5C11CC2A1E572 and the exact signed DVD
+entry. Select the whole boot disk by serial, never a remembered letter.
+With only the boot USB attached and all its partitions unmounted, run
+the following in Bash. The sector counts apply only to this 512-byte,
+250626566-sector kit. Compare every result to the original boot record.
+
+```bash
+read -rp 'Boot serial: ' BOOT_SERIAL
+export BOOT_SERIAL
+(
+  set -eo pipefail
+  d=$(lsblk -dnro NAME,TRAN,SERIAL | awk -v s="$BOOT_SERIAL" '$2=="usb" && $3==s {print "/dev/"$1}')
+  [[ -b $d && $(sudo blockdev --getss "$d") == 512 &&
+     $(sudo blockdev --getsz "$d") == 250626566 ]]
+  for pair in "0 64" "64 21127492" "21127556 17920" "250626503 63"; do
+    read -r start count <<< "$pair"
+    sudo dd if="$d" bs=512 skip="$start" count="$count" status=none | sha256sum
+  done
+)
+cd ~/Downloads/openpgp-maintenance-0.1.4
+sha256sum toolkit/SHA256SUMS verification/{keyring.gpg,ceremony.sh}
+(cd toolkit && gpgv --status-fd 1 --keyring "$PWD/../verification/keyring.gpg" SHA256SUMS.asc SHA256SUMS && sha256sum -c SHA256SUMS)
+```
+
+Require VALIDSIG for the pinned signer and primary. GPT hashes are local
+baselines. Unallocated space is outside the checks. Remove the boot USB.
+Prepare the local profile from your independent inventory. These are
+identifiers, never passwords. The practice fingerprint is the original
+disposable C fingerprint. Use uppercase unspaced fingerprints.
+
+```bash
+cd ~/project/openpgp-maintenance
+read -rp 'Original whole-drive serial: ' MASTER_SERIAL
+read -rp 'Original LUKS UUID: ' MASTER_UUID
+read -rp 'Original ext4 UUID: ' MASTER_FS
+read -rp 'Disposable primary fingerprint: ' PRACTICE_FPR
+export MASTER_SERIAL MASTER_UUID MASTER_FS PRACTICE_FPR
+set -o pipefail
+bash bundle-production.sh | sha256sum
+```
+
+Enter that digest on [the kit sheet](KIT-RECORD.txt). Connect A alone
+to THIS, leave both partitions unmounted and encrypted data locked.
+Run the first command. Check readback and all 64 digits. Remove A and
+repeat with B alone using the second command.
+
+```bash
+bash stage-backup-tool.sh 1 production
+bash stage-backup-tool.sh 2 production
+```
+
+The public copy contains identifiers. No private files belong there.
+An existing prod1 blocks staging. Investigate instead of overwriting.
+
+## 2. Start each cold session on THAT
+
+Disconnect cables and disable radios. Boot the authenticated USB into
+rescue mode, skip mounting the installed system and enter the shell.
+Connect only the requested verification drive alongside the boot USB.
+Check the UTC clock, serials and mounts.
+
+```bash
+date -u
+lsblk -o NAME,SIZE,SERIAL,LABEL,UUID,MOUNTPOINTS
 findmnt
 findmnt -n -o FSTYPE --target /tmp
 cat /proc/swaps
-ip -brief link
+ip -br link
 ```
 
-   Require no internal mounts, tmpfs for /tmp, no persistent swap and no
-   external link up. For any zram swap verify no backing device using its
-   corresponding sysfs backing_dev file. Stop if uncertain.
-4. Insert only the designated verification drive alongside the boot USB.
-   Identify it by serial and partition UUID. Use a read-only loop and
-   ro,noload,nodev,nosuid,noexec. Copy the approved ceremony into private
-   tmpfs, unmount and detach. Compare all 64 hex digits against the
-   independent paper record before running the RAM copy. Authenticate the
-   payload before use. Install prerequisites only from the verified DVD.
-   Remove the verification drive after cleanup. Keep the authenticated
-   tool in RAM for this session. Repeat this section after any reboot.
+Require tmpfs, no internal mounts, no external interface up and no
+persistent swap. For zram require backing_dev to be none. Verify exactly
+one GPG-VERIFY partition belongs to the intended serial. Run once per boot.
 
-## 3. Inventory the original without changing it
+```bash
+umask 077
+mkdir /tmp/v
+mount -o loop,ro,noload,nodev,nosuid,noexec LABEL=GPG-VERIFY /tmp/v
+cp /tmp/v/0.1.4/ceremony.sh /tmp/c
+cp /tmp/v/prod1 /tmp/p
+umount /tmp/v
+sha256sum /tmp/{c,p}
+```
 
-- [ ] With both targets absent, match the original's serial, capacity,
-  partition layout and LUKS UUID. Allow a whole-device container only
-  when explicitly inventoried as such. Never select by label or /dev/sdX alone.
-- [ ] Require read-only access at the block mapping and filesystem,
-  with journal replay disabled. Stop on an unsupported or dirty filesystem.
-  Classify exports, GnuPG home, both, or unknown. Never run source
-  configuration, start its agents or import into the operator's home.
-- [ ] Inventory public and secret components, including expired or retired
-  decryption keys, revocation material and any ownertrust data. Identify
-  token stubs, missing components, ambiguous duplicates and other identities.
-  Record sizes and required free space including staging and growth.
-- [ ] In isolated RAM, prove actual secret-key usability against independent
-  fingerprints and historical ciphertext. Reconcile every discrepancy.
-  Record only sanitized findings. Unmount, close and confirm removal.
-- [ ] Review the inclusion list and exclusions with the owner. Stop for
-  unsupported formats, missing history, insufficient RAM or undersized targets.
-  Approve the exact migration procedure before preparing A or B.
+Check both full digests against the independent kit sheet. Stop before
+execution if either differs. Leave the verification drive connected.
 
-## 4. Prepare destinations individually
+```bash
+bash /tmp/c
+echo $?
+```
 
-Keep the source disconnected. Dry-run A alone. Match the physical label,
-hardware serial, public UUID and private partition UUID. Reject mounted,
-ambiguous, internal, boot or unexpected devices. Preserve the verified
-public partition. Require device-specific confirmation before replacing
-any rehearsal container. Use fresh production LUKS credentials and a
-separate container per drive. Never reuse practice credentials. Reconnect,
-unlock and verify the new container, filesystem, identity and usable space.
-Close A and repeat for B alone. Record the new UUIDs. Formatting flash
-does not guarantee erasure. Stop if prior contents have uncertain ownership.
+Require authenticated release readiness, diagnostic notice, Enter for
+cleanup and exit 0. Inspect findmnt and losetup -a for leftovers. The
+diagnostic installs prerequisites from the verified DVD only. Define
+this shortcut once per boot.
 
-## 5. Create one generation and save A
+```bash
+p() { bash /tmp/p "$@"; }
+```
 
-1. Reopen the approved source alone read-only. Recheck inventory. Stage
-   one complete generation in private tmpfs. Preserve the existing key
-   passphrases, fingerprint set, expirations and certificate preferences.
-   No renewal, revocation, publication or token provisioning is part of migration.
-2. Validate the exact file list and hashes. Test recovery from the staged
-   bundle in a fresh RAM home using section 6. Close and remove the source.
-3. Record the generation ID and full manifest SHA-256 independently
-   **before writing**. Bind it to the approved fingerprints. Never derive
-   the reference from a destination. Keep the reference offline.
-4. Insert A alone. Confirm identity again and authorize this specific
-   write. Require a new directory and refuse overwrite. Flush, unmount,
-   relock and reopen read-only. Compare the complete inventory and every
-   byte against the staged generation. Close and remove A. Record readback
-   separately. End the session as in section 8.
+Run each following command separately. Wait for final PASS and exit 0
+before continuing. Confirmation words are hidden. Enter disk credentials
+only at cryptsetup, key credentials only at OpenPGP or SSH prompts.
 
-## 6. Prove recovery from one drive
+## 3. Identify and prove the original
 
-Start from power off for each physical recovery. Follow section 2 with
-only the drive under test and the boot USB. No source, other backup,
-token, cached passphrase or previous RAM home may supply missing material.
+After section 2 with A, remove A. Attach the original alone alongside
+the boot drive. Follow the approval sequence. Never attach the original
+to an online host for this operation.
 
-- [ ] Unlock the intended drive read-only. Compare the manifest to the
-  independent reference before trusting its entries. Check exact inventory
-  and all hashes. Restore into a new private RAM home.
-- [ ] Compare full fingerprints and roles, dates, certificate and required
-  historical keys. Prove E by decrypting known old ciphertext and comparing
-  the result. Prove S by signing and verifying a fresh challenge. Prove A
-  by signing and verifying a local SSH challenge without a network.
-- [ ] Prove C on a throwaway RAM copy only. Check the revocation certificate
-  against a separate public-only RAM copy. Never export the modified test
-  copy, apply revocation to the working identity or publish anything.
-- [ ] Require every expected check, cleanup and exit 0. Record the drive,
-  generation and result. Finish section 8. A readback alone cannot pass.
+1. With inventory permission run `p inventory`. Enter the original disk's
+   LUKS credential. Review the numbered file list locally. Do not send
+   screenshots of private filenames. A PASS here means only that the
+   read-only scan and cleanup succeeded.
+2. Identify one complete secret export or pubring.kbx with adjacent
+   private-keys-v1.d, its armored revocation certificate and an encrypted
+   test file for the intended E subkey. If any are absent or ambiguous,
+   preserve the source and stop for layout review. No file is optional.
+3. With permission for RAM testing run `p inspect`. Unlock the original.
+   After it closes, enter those three file numbers in that order. Compare
+   the complete C/S/E/A fingerprints and expirations to independent records.
+   Type MATCH only on full agreement. Compare the decrypted plaintext
+   digest with the independently known value and type MATCH. Never enter
+   a password at a confirmation. Verify all results in section 6.
+4. Require PASS. Disconnect the relocked master. Approve copying the
+   entire inventory before proceeding. Both copies include all regular
+   files, including hidden files, historical material and ownertrust data.
+   No ownertrust or source configuration is activated automatically.
 
-## 7. Copy to B and accept the pair
+Supported scope is the locally identified whole-device LUKS/ext4 source
+labeled GPG-BACKUP1. The tool accepts up to 2048 entries and 64 MiB of
+regular data, with ordinary ASCII names, spaces and a limited punctuation
+set. Links, sockets and special files stop the scan. Provide ample free
+tmpfs and at least 128 MiB free target space. Contents and paths are
+preserved. This is not a filesystem image or metadata backup.
 
-Only after A passes cold recovery, load its verified generation read-only
-into private RAM and compare with the original reference. Close and
-remove A. Wait for B alone without accepting typed input. Recheck B's
-identity and require explicit confirmation. Repeat section 5 step 4 for B
-using exactly the same bytes. Never regenerate the export. Perform a
-separate cold recovery of B under section 6. Retain the original unchanged.
+Only the selected single Ed25519 C/S/A and cv25519 E identity is
+functionally qualified. The tool pins the primary and signer included
+in the original release record. Additional required identities, old
+decryption keys, missing revocation material, token-only keys, a keyboxd
+database or divergent exports require separate review before any erase.
+Never infer usability of a historical key from a successful file copy.
 
-Accept only when both rows on the recovery record pass for the same
-generation. Store the drives in separate locations. Keep a copy of the
-record with each and an independent master elsewhere. Keep credentials
-separate. Any passphrase change or retirement requires a new decision.
+## 4. Repurpose A and B individually
 
-## 8. End a session or handle a failure
+Original disconnected. Complete all rows for A, then repeat for B alone.
+Read each row separately. **Only init may destroy a practice partition.**
+Require explicit owner approval for each. If you cannot positively identify
+the practice data and disk, stop. Do not use these commands on a replacement
+kit or on a partially prepared destination.
 
-Close the session's agents, mounts, encrypted mappings and loop devices.
-Confirm cleanup with findmnt, lsblk and losetup -a against the startup
-inventory. Remove closed data drives, power off fully and then remove
-the boot USB. Never suspend. If cleanup fails, power off before removal.
+| Operation | A | B |
+|---|---|---|
+| Verify three practice sets read-only using the old disk password | `p check 1` | `p check 2` |
+| Repeat verification and replace partition 2 | `p init 1` | `p init 2` |
+| After PASS, unplug, reconnect and check the fresh disk | `p empty 1` | `p empty 2` |
 
-On mismatch, cancellation, power loss, unexpected prompt or nonzero
-exit, stop. Preserve the source, known-good copies and any partial
-destination. Record only the stage, device role and sanitized error.
-Do not retry a write, repair, delete or replace a reference. Inspect
-read-only before deciding how to recover. A failed A blocks B.
+Check serial, old LUKS UUID and partition identity before typing ERASE
+GPG-BACKUP1 or ERASE GPG-BACKUP2. Follow cryptsetup's own confirmation.
+Use a new disk credential for each target. Record the new LUKS UUID.
+At DEVICE compare the indicated disk with your written identifiers,
+then type DEVICE. Check the profile below against lsblk on first use.
 
-## Paper records
+| Drive | USB serial | Public UUID | Partition 2 PARTUUID |
+|---|---|---|---|
+| A | 1120511247854140386 | 7a194d33-0374-4182-8b91-7ed94302c485 | 2a317382-fcd3-4743-b72a-aac379005ad4 |
+| B | 2990651495650493218 | 9bb5b0f6-5d79-4771-8476-bc7e6dc383fc | e0a398ab-757f-4297-851b-6abaf12d514d |
 
-Use the [kit sheet](KIT-RECORD.txt) and [recovery sheet](PRODUCTION-RECORD.txt).
-Keep the kit sheet with
-the independently trusted boot kit records. Duplicate the recovery sheet
-only after checking the offline original. Add continuation rows for
-historical keys when needed. Avoid moving secret files to THIS for printing.
+## 5. Migrate to A
+
+Remove B. Connect the original alone alongside the boot USB. Run
+`p migrate`. Repeat the approved selections and comparisons from section 3.
+After the tests, record the entire GENERATION 1 digest on the
+[recovery sheet](PRODUCTION-RECORD.txt) before typing RECORDED. This digest
+covers sorted names, empty directories, file hashes and the three selection
+files. It is computed from the RAM bundle. Never replace it with one
+obtained from a backup.
+
+At the reverse-video exchange prompt remove the closed original and insert
+A. No typing during the wait. Ctrl+C cancels. Verify DEVICE. Unlock A
+read-only to check it is empty. Check the displayed identity before
+typing SAVE 1. Unlock for write, then again for read-only comparison.
+Require readback PASS and exit 0. Record readback only. Follow section 8.
+
+## 6. Cold recovery
+
+Boot from power off with only the boot USB and the drive being tested.
+Repeat section 2. Use `p restore 1` for A or `p restore 2` for B.
+Verify DEVICE, unlock read-only, compare the entire generation digest
+against the original reference and type MATCH. The tool closes the
+disk and tests a new RAM copy. Require all of the following.
+
+- [ ] Complete inventory and expected fingerprints and dates. Type MATCH.
+- [ ] E decrypts the selected original ciphertext with the correct subkey.
+  Check the plaintext SHA-256 and type MATCH.
+- [ ] S signs and verifies a fresh random challenge.
+- [ ] A passes local SSH signing and verification. Use its OpenPGP credential.
+- [ ] C certifies a temporary UID in RAM. The revocation certificate
+  revokes only a separate public RAM copy.
+- [ ] Final functional recovery PASS, cleanup and exit 0. Record separately.
+
+## 7. Copy the verified generation to B
+
+Only after A passes section 6, leave A connected in the same isolated
+session. Run `p copy`. Type PASS to attest that independent recovery.
+The tool reopens A, checks the reference and repeats the functional
+proof. Exchange A for B only at the wait banner. Follow the same DEVICE,
+empty check and readback sequence with SAVE 2. Power off per section 8.
+Cold recover B under section 6, then power off.
+
+Accept only after two independent cold recoveries of the same generation.
+Preserve the original. Store A and B separately, each with a checked
+recovery sheet. Keep an independent master and the kit record elsewhere.
+Keep all passwords separate. No credential change or retirement is implied.
+
+## 8. Cleanup and failures
+
+Immediately after each operation, `echo $?` must show 0. Check
+`lsblk`, `findmnt` and `losetup -a` against the initial inventory.
+Require closed mappings and no leftover data mounts. Remove the closed
+data drive. Run `poweroff` before removing boot media. Never suspend.
+
+On error, missing PASS, uncertain write, power loss or mismatch, stop.
+Preserve any .pending directory and the source. Leave devices attached
+until cleanly closed or fully powered off. Record only the stage and
+sanitized error. Inspect read-only before any retry. Never reinitialize
+a failed write or proceed to B after failure of A.
