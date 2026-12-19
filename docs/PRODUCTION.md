@@ -284,6 +284,9 @@ Never infer usability of a historical key from a successful file copy.
 
 ## 4. Repurpose drive 1 and drive 2 individually
 
+Have the [recovery sheet](PRODUCTION-RECORD.txt) ready. On THIS, print a blank
+with `lp docs/PRODUCTION-RECORD.txt` from the repository root.
+
 Keep both original backups disconnected. Complete all rows for drive 1, then repeat for drive 2 alone.
 Read each row separately. **Only init may destroy a practice partition.**
 Require explicit owner approval for each. If you cannot positively identify
@@ -303,10 +306,21 @@ or `ERASE GPG-BACKUP2`. At cryptsetup's confirmation type `YES`.
 
 Enter a fresh LUKS passphrase for this drive twice to set and verify it.
 The third prompt unlocks the new container so the tool can create the
-ext4 filesystem. Enter the same new passphrase again. Wait for PASS and
-record the new LUKS UUID.
-At DEVICE compare the indicated disk with your written identifiers,
-then type DEVICE. Check the profile below against lsblk on first use.
+ext4 filesystem. Enter the same new passphrase again. After init reports PASS, check exit 0.
+
+1. On the recovery sheet, enter the full new UUID in the LUKS UUID
+   blank under 1 (A) or 2 (B). Keep the private partition UUID in its
+   own field. You can retain a cropped photo of the drive number and
+   new UUID with the sheet to avoid transcription.
+2. Confirm the encrypted mapping is closed and the small drive is
+   unmounted with `lsblk`. Leave the boot drive connected. Physically
+   unplug the small drive and plug the same one back in. No reboot.
+3. Run `p empty 1` for drive 1 or `p empty 2` for drive 2. Compare
+   the displayed serial and LUKS UUID with your records before typing
+   DEVICE. Unlock with the new disk passphrase. Require empty verification
+   PASS and exit 0. Do not run init again if this check fails.
+
+Check the profile below against lsblk on first use.
 
 | Drive | Public UUID | Partition 2 PARTUUID |
 |---|---|---|

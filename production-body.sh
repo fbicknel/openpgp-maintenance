@@ -321,7 +321,11 @@ prepare() {
        $(cryptsetup luksUUID "$dev") == "$luks" ]] || die 'Mapping changed'
     mkfs.ext4 -L "$label" "$mapped"
     release_drive
-    result="$label initialized. Record LUKS $luks and reconnect for empty check."
+    result="$label initialized and closed.
+PRODUCTION-RECORD.txt | Drive $number | LUKS UUID
+$luks
+Leave the boot drive connected. Unplug drive $number and plug it back in.
+Run: p empty $number"
 }
 empty_target() (
     cd "$1"
