@@ -172,7 +172,10 @@ Run each following command separately. Wait for final PASS and exit 0
 before continuing. Confirmation words are hidden. Enter disk credentials
 only at cryptsetup, key credentials only at OpenPGP or SSH prompts.
 
-### Continuing from a successful prod1 inventory
+**Fresh boot with prod2:** Skip the upgrade instructions below. Go to
+section 3 and start at step 1. Your verified driver is /tmp/p.
+
+### Same session only — upgrading from prod1 to prod2
 
 Keep the same isolated session only if section 2 passed and isolation
 has been maintained. Confirm the original relocked and unmounted, then
@@ -205,7 +208,9 @@ lsblk -d -o NAME,SIZE,SERIAL
 
 Match both full serials to Boot drive and Original backup 1 on the printed
 kit sheet. Stop on a mismatch. Device letters may change.
-Resume at section 3 step 2. After a reboot use section 2 as written.
+Go directly to the numbered list in section 3. The source is already
+connected. Start at step 1 unless the earlier successful inventory is
+still available for comparison. Only then may you skip to step 2.
 
 ## 3. Identify and test the source backup
 
@@ -219,7 +224,20 @@ a mismatch. Keep both original backups off online hosts.
 You decide whether to run each command. There is no separate approval
 command. Neither step authorizes erasing a drive or writing a backup.
 
-1. For a read-only file list run `p inventory`. Enter original backup 1's
+1. Run the following command exactly as shown, with lowercase letters.
+
+   ```bash
+   p inventory
+   ```
+
+   If you see `STOP: Invalid operation`, the argument check failed before
+   disk access. Run `type p` to check the shortcut. It must forward
+   `"$@"` in double quotes. With the verified RAM copy, use
+   `bash /tmp/p inventory` after a fresh boot or `bash /tmp/p2 inventory`
+   only after the same-session upgrade. If the direct command fails,
+   stop. Correct the shortcut before running any later command.
+
+   At the disk unlock prompt enter original backup 1's
    LUKS credential. Keep filenames private. PASS confirms the scan and
    cleanup only. Leave the relocked source connected.
 2. For the original five-file backup, expect one .rev, SHA256SUMS,
