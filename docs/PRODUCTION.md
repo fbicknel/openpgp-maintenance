@@ -1,6 +1,6 @@
 # Move the existing identity to two encrypted drives
 
-**Operator procedure • prod2 • hardware qualification pending.** Use this
+**Operator procedure • prod3 • hardware qualification pending.** Use this
 procedure in order. Keep the signed 0.1.4 diagnostics and the separately
 reviewed migration driver together. Never substitute a rehearsal script.
 A successful build or diagnostic alone cannot qualify the new driver.
@@ -114,7 +114,7 @@ bash stage-backup-tool.sh 2 production
 ```
 
 The public copy contains identifiers. No private files belong there.
-Leave prod1 untouched. An existing prod2 blocks staging. Investigate instead of overwriting.
+Leave prod1 and prod2 untouched. An existing prod3 blocks staging. Investigate instead of overwriting.
 
 ## 2. Start each cold session on THAT
 
@@ -146,7 +146,7 @@ umask 077
 mkdir /tmp/v
 mount -o loop,ro,noload,nodev,nosuid,noexec LABEL=GPG-VERIFY /tmp/v
 cp /tmp/v/0.1.4/ceremony.sh /tmp/c
-cp /tmp/v/prod2 /tmp/p
+cp /tmp/v/prod3 /tmp/p
 umount /tmp/v
 sha256sum /tmp/{c,p}
 ```
@@ -172,15 +172,15 @@ Run each following command separately. Wait for final PASS and exit 0
 before continuing. Confirmation words are hidden. Enter disk credentials
 only at cryptsetup, key credentials only at OpenPGP or SSH prompts.
 
-**Fresh boot with prod2:** Skip the upgrade instructions below. Go to
+**Fresh boot with prod3:** Skip the upgrade instructions below. Go to
 section 3 and start at step 1. Your verified driver is /tmp/p.
 
-### Same session only — upgrading from prod1 to prod2
+### Same session only — upgrading from prod1 to prod3
 
 Keep the same isolated session only if section 2 passed and isolation
 has been maintained. Confirm the original relocked and unmounted, then
 remove it. On THIS, use the same exported identifiers from section 1,
-print the updated kit sheet and stage prod2 on each small drive in turn.
+print the updated kit sheet and stage prod3 on each small drive in turn.
 Compare both staging digests with the new sheet. No change to the 0.1.4
 ceremony or either private partition is required.
 
@@ -189,12 +189,12 @@ and use the existing empty /tmp/v mount point. Stop on any error.
 
 ```bash
 mount -o loop,ro,noload,nodev,nosuid,noexec LABEL=GPG-VERIFY /tmp/v
-cp /tmp/v/prod2 /tmp/p2
+cp /tmp/v/prod3 /tmp/p2
 umount /tmp/v
 sha256sum /tmp/p2
 ```
 
-Compare all 64 digits with the new prod2 digest before switching commands.
+Compare all 64 digits with the new prod3 digest before switching commands.
 
 ```bash
 p() { bash /tmp/p2 "$@"; }
@@ -244,7 +244,7 @@ command. Neither step authorizes erasing a drive or writing a backup.
    public-key.asc, secret-key.asc (or secret-key.ac) and secret-subkeys.asc.
    No test message or file numbers are needed. Keep original backup 2 offline.
 3. Run `p inspect`. Unlock original backup 1. After closing the drive,
-   prod2 checks that SHA256SUMS covers each of the four files exactly
+   prod3 checks that SHA256SUMS covers each of the four files exactly
    once and that the contents match. This detects inconsistency. The
    checksum list travels with the files and cannot authenticate their origin.
    If asked for file numbers on this layout, stop and check the driver.
@@ -264,8 +264,7 @@ command. Neither step authorizes erasing a drive or writing a backup.
    that order. In addition to fingerprint checks, compare the decrypted
    plaintext SHA-256 to its independent reference before typing MATCH.
    If any required item is missing or ambiguous, stop.
-4. Require PASS. Disconnect relocked original backup 1. Approve copying the
-   entire inventory before proceeding. Both copies include all regular
+4. Require PASS. Disconnect relocked original backup 1. Both new backups will include all regular
    files, including hidden files, historical material and ownertrust data.
    No ownertrust or source configuration is activated automatically.
 
@@ -297,9 +296,15 @@ kit or on a partially prepared destination.
 | Repeat verification and replace partition 2 | `p init 1` | `p init 2` |
 | After PASS, unplug, reconnect and check the fresh disk | `p empty 1` | `p empty 2` |
 
-Match the serial to the kit sheet. Check the old LUKS UUID and partition identity before typing ERASE
-GPG-BACKUP1 or ERASE GPG-BACKUP2. Follow cryptsetup's own confirmation.
-Use a new disk credential for each target. Record the new LUKS UUID.
+Match the serial to the kit sheet. Check the old LUKS UUID and partition
+identity. Type `ERASE` at the visible prod3 prompt. If you are finishing
+an existing prod2 session, follow its hidden prompt for `ERASE GPG-BACKUP1`
+or `ERASE GPG-BACKUP2`. At cryptsetup's confirmation type `YES`.
+
+Enter a fresh LUKS passphrase for this drive twice to set and verify it.
+The third prompt unlocks the new container so the tool can create the
+ext4 filesystem. Enter the same new passphrase again. Wait for PASS and
+record the new LUKS UUID.
 At DEVICE compare the indicated disk with your written identifiers,
 then type DEVICE. Check the profile below against lsblk on first use.
 
@@ -312,7 +317,7 @@ then type DEVICE. Check the profile below against lsblk on first use.
 
 Remove drive 2. Connect original backup 1 alone alongside the boot USB. Run
 `p migrate`. Repeat the comparisons in section 3.
-For the five-file layout prod2 creates one new challenge for this migration.
+For the five-file layout prod3 creates one new challenge for this migration.
 It saves its ciphertext and expected digest in the generation alongside
 the unchanged original files. Neither original backup is modified.
 After the tests, capture the complete GENERATION 1 line before typing

@@ -281,6 +281,12 @@ practice() {
     recovered=$(find "$1/lost+found" -mindepth 1 -print -quit)
     [[ -z $recovered ]] || die 'Recovery files present'
 }
+confirm_erase() {
+    local reply
+    IFS= read -r -p 'Type ERASE to continue: ' reply || die 'Cancelled'
+    [[ $reply == ERASE ]] || die 'Cancelled'
+}
+
 prepare() {
     local mode=$1 number=$2 link mapped
     target "$number"
@@ -291,19 +297,22 @@ prepare() {
     [[ $mode == init ]] || return 0
     banner "ERASE $label partition 2 ONLY | serial $serial | old LUKS $luks"
     command -v mkfs.ext4 >/dev/null || die 'Missing mkfs.ext4'
-    confirm "ERASE $label"
+    confirm_erase
     alone "$serial"
     identity
     same_disk
     link=/dev/disk/by-partuuid/$part
     [[ $(readlink -e "$link") == "$dev" && $(cryptsetup luksUUID "$link") == "$luks" ]] ||
         die 'Device changed'
-    banner 'NEW LUKS | Use a fresh independent production credential'
+    banner "NEW LUKS | $label"
+    echo 'At the overwrite prompt type YES. Enter a new disk passphrase twice.'
     cryptsetup luksFormat --type luks2 --verify-passphrase "$link"
     identity
     same_disk
     luks=$(check_luks)
     [[ $luks =~ ^[a-f0-9-]{36}$ && $(readlink -e "$link") == "$dev" ]] || die 'New LUKS identity missing'
+    banner "UNLOCK | $label"
+    echo 'Enter the same new passphrase again to unlock the drive and create ext4.'
     cryptsetup open --type luks2 "$link" "$mapping"
     opened=yes
     mapped=$(readlink -e "/dev/mapper/$mapping")

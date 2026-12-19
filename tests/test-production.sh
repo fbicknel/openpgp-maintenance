@@ -22,6 +22,16 @@ reject() {
     set -e
     ((rc != 0)) || die "Accepted $1"
 }
+confirm_erase <<< ERASE
+reject confirm_erase <<< erase
+reject confirm_erase <<< 'ERASE '
+reject confirm_erase <<< YES
+reject confirm_erase < /dev/null
+declare -f prepare | awk '
+    /cryptsetup luksFormat/ {format=NR}
+    /same new passphrase again/ {notice=NR}
+    /cryptsetup open/ {unlock=NR}
+    END {exit !(format && format < notice && notice < unlock)}'
 work=$tmp
 truncate -s 2048 super
 printf '\123\357\001\000' | dd of=super bs=1 seek=1080 conv=notrunc status=none

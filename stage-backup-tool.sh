@@ -11,7 +11,7 @@ case "$1" in
 esac
 cd "$(dirname "$0")"
 case ${2-prepare} in
-    production) file=$(mktemp); dest=prod2
+    production) file=$(mktemp); dest=prod3
         trap 'rm -f -- "$file"' EXIT
         bash bundle-production.sh > "$file" ;;
     prepare) file=prepare-backup.sh; dest=p54 ;;
@@ -70,7 +70,7 @@ identify
 [[ $device/$seq == "$original" ]] || die 'Device changed'
 mnt=$(mktemp -d)
 cleanup() {
-    if [[ $dest == prod2 || $dest == p56 || $dest == p58 || $dest == p59 || $dest == p62 || $dest == p64 || $dest == p66 || $dest == p67 ]]; then rm -f -- "$file"; fi
+    if [[ $dest == prod3 || $dest == p56 || $dest == p58 || $dest == p59 || $dest == p62 || $dest == p64 || $dest == p66 || $dest == p67 ]]; then rm -f -- "$file"; fi
     if mountpoint -q "$mnt"; then sudo umount "$mnt" || exit 1; fi
     rmdir "$mnt" || exit 1
 }

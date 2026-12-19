@@ -1,4 +1,4 @@
-OPENPGP   /   2    RECOVERY RECORD                    prod2
+OPENPGP   /   2    RECOVERY RECORD                    prod3
 No passphrases, PINs, secret key data or revocation contents.
 
 Kit revision __________  Generation ______________  UTC __________

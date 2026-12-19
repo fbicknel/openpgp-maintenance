@@ -4,7 +4,7 @@
 
 Start with the [operations manual](OPERATIONS.md). The [repository audit](AUDIT.md) distinguishes existing diagnostics from proposed capabilities. The current kit is for rehearsal only.
 
-The [prod2 operator procedure](PRODUCTION.md) covers inventory, source proof, preparation, migration and two independent restores. Software tests use disposable fixtures. Hardware qualification, source layout review and owner authorization remain open. Preserve the master.
+The [prod3 operator procedure](PRODUCTION.md) covers inventory, source proof, preparation, migration and two independent restores. Software tests use disposable fixtures. Hardware qualification, source layout review and owner authorization remain open. Preserve the master.
 
 ## Phase IV hardware checkpoint • 2026-12-13
 
