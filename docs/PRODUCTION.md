@@ -89,7 +89,7 @@ bash bundle-production.sh | sha256sum
 Keep this terminal open with the exported identifiers. Preview and print
 on THIS with the trusted default Letter printer. Check the preview first.
 The programs never submit a job without --print. The printout combines
-the public C/S/E/A fingerprints from the pinned release keyring with the
+the four USB serials and public C/S/E/A fingerprints with the
 two RAM checks, release references and the four retained boot-region hashes.
 It does not establish the provenance of your local trust record or replace
 checking the disk geometry. Compare it with the independent inventory.
@@ -121,13 +121,12 @@ Leave prod1 untouched. An existing prod2 blocks staging. Investigate instead of 
 Disconnect cables and disable radios. Boot the authenticated USB into
 rescue mode, skip mounting the installed system and enter the shell.
 **First boot for inventory (section 3) — insert drive 1 now.**
-Its USB serial is `1120511247854140386`. Leave drive 2 and the
-original encrypted Samsung backup disconnected.
+Leave drive 2 and both original backups disconnected.
 
 For a cold recovery (section 6), insert only the drive being recovered
-alongside the boot USB. Use drive 1 for the first recovery and drive 2 (serial
-`2990651495650493218`) for the second. Both have the same GPG-VERIFY
-label. Check the UTC clock, full serials and mounts before proceeding.
+alongside the boot USB. Use drive 1 for the first recovery and drive 2
+for the second. Both have the same GPG-VERIFY label. Check the UTC clock
+and mounts. Compare full serials with USB SERIALS on the printed kit sheet.
 
 ```bash
 date -u
@@ -198,7 +197,14 @@ Compare all 64 digits with the new prod2 digest before switching commands.
 p() { bash /tmp/p2 "$@"; }
 ```
 
-Remove drive 1, reconnect original backup 1 and check its full serial.
+Remove drive 1 and reconnect original backup 1 alongside the boot drive.
+
+```bash
+lsblk -d -o NAME,SIZE,SERIAL
+```
+
+Match both full serials to Boot drive and Original backup 1 on the printed
+kit sheet. Stop on a mismatch. Device letters may change.
 Resume at section 3 step 2. After a reboot use section 2 as written.
 
 ## 3. Identify and test the source backup
@@ -207,7 +213,7 @@ After section 2, remove drive 1. Leave the AlmaLinux boot drive connected.
 Insert **original backup 1**, the 128 GB Samsung encrypted production
 backup selected by MASTER_SERIAL in section 1. Keep original backup 2
 and both small drives disconnected. On THAT run `lsblk -d -o NAME,SIZE,SERIAL`
-and compare the full serials to BOOT_SERIAL and MASTER_SERIAL. Stop on
+and match both full serials to Boot drive and Original backup 1 on the kit sheet. Stop on
 a mismatch. Keep both original backups off online hosts.
 
 You decide whether to run each command. There is no separate approval
@@ -273,16 +279,16 @@ kit or on a partially prepared destination.
 | Repeat verification and replace partition 2 | `p init 1` | `p init 2` |
 | After PASS, unplug, reconnect and check the fresh disk | `p empty 1` | `p empty 2` |
 
-Check serial, old LUKS UUID and partition identity before typing ERASE
+Match the serial to the kit sheet. Check the old LUKS UUID and partition identity before typing ERASE
 GPG-BACKUP1 or ERASE GPG-BACKUP2. Follow cryptsetup's own confirmation.
 Use a new disk credential for each target. Record the new LUKS UUID.
 At DEVICE compare the indicated disk with your written identifiers,
 then type DEVICE. Check the profile below against lsblk on first use.
 
-| Drive | USB serial | Public UUID | Partition 2 PARTUUID |
-|---|---|---|---|
-| drive 1 | 1120511247854140386 | 7a194d33-0374-4182-8b91-7ed94302c485 | 2a317382-fcd3-4743-b72a-aac379005ad4 |
-| drive 2 | 2990651495650493218 | 9bb5b0f6-5d79-4771-8476-bc7e6dc383fc | e0a398ab-757f-4297-851b-6abaf12d514d |
+| Drive | Public UUID | Partition 2 PARTUUID |
+|---|---|---|
+| drive 1 | 7a194d33-0374-4182-8b91-7ed94302c485 | 2a317382-fcd3-4743-b72a-aac379005ad4 |
+| drive 2 | 9bb5b0f6-5d79-4771-8476-bc7e6dc383fc | e0a398ab-757f-4297-851b-6abaf12d514d |
 
 ## 5. Migrate to drive 1
 

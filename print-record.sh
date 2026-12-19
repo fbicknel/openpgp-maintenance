@@ -40,6 +40,16 @@ keys() {
     gpg --no-options --batch --no-autostart --with-colons --with-subkey-fingerprint --show-keys "$ring" |
         roles || die 'Expected exactly the approved C S E A identity'
 }
+device_serials() {
+    local n serial
+    echo 'USB SERIALS    lsblk -d -o NAME,SIZE,SERIAL'
+    printf '%-20s %s\n' 'Boot drive' "$BOOT_SERIAL" 'Original backup 1' "$MASTER_SERIAL"
+    for n in 1 2; do
+        serial=$(sed -n "s/^ *$n) serial=//p" prepare-backup.sh)
+        [[ $serial =~ ^[0-9]{19}$ ]] || die "Missing or ambiguous drive $n serial"
+        printf '%-20s %s\n' "Drive $n" "$serial"
+    done
+}
 kit() {
     local record=$release/TRUST-RECORD.txt f value driver commit
     [[ $(hash "$release/toolkit/SHA256SUMS") == 6abe3fb9701693adf41088f9b47ccb8f6d4b78a9aa6f5b3db5b956154572095e &&
@@ -60,7 +70,9 @@ kit() {
     echo 'Signed toolkit manifest'
     hash "$release/toolkit/SHA256SUMS"
     echo
-    echo "Boot serial $BOOT_SERIAL    Locally retained boot references"
+    device_serials
+    echo
+    echo 'Locally retained boot references'
     [[ $(grep '^Serial: ' "$record") == "Serial: $BOOT_SERIAL" ]] || die 'Wrong boot serial'
     for f in 'Primary boot structures' 'ISO9660 partition' 'EFI partition' 'Secondary GPT'; do
         value=$(awk -v label="$f (" 'index($0,label)==1 {if(getline!=1) exit 1; print}' "$record")

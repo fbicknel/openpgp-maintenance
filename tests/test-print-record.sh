@@ -4,7 +4,15 @@ cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 sed '$d' print-record.sh > "$tmp/functions"
+root=$PWD
 source "$tmp/functions"
+cd "$root"
+BOOT_SERIAL=0123456789012345 MASTER_SERIAL=0123456789012346 device_serials > "$tmp/devices"
+awk 'NR==2 && $1=="Boot" && $NF=="0123456789012345" {ok++}
+     NR==3 && $1=="Original" && $NF=="0123456789012346" {ok++}
+     NR==4 && $2==1 && $NF=="1120511247854140386" {ok++}
+     NR==5 && $2==2 && $NF=="2990651495650493218" {ok++}
+     END {exit !(ok==4)}' "$tmp/devices"
 row() {
     printf '%s:::::::::::%s:::::%s\nfpr:::::::::%s:\n' "$1" "$2" "$3" "$4"
 }
