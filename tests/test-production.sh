@@ -42,8 +42,8 @@ def expect(value):
         data += os.read(fd, 1)
 for word in (b"MATCH", b"SAVE 1", b"DEVICE", b"PASS", b"RECORDED", b"ERASE"):
     expect(b"Type " + word + b" to continue: ")
-    os.write(fd, word + b"\\n")
-    expect(word + b"\\r\\n")
+    os.write(fd, word + b"\n")
+    expect(word + b"\r\n")
 expect(b"FINISHED")
 assert os.waitpid(pid, 0)[1] == 0
 os.close(fd)
