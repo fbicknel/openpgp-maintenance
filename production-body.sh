@@ -2,8 +2,7 @@
 banner() { printf '\n\n\033[7m %s \033[0m\n\n' "$*"; }
 confirm() {
     local reply
-    read -rs -p "Type $1 to continue (hidden): " reply
-    echo
+    IFS= read -r -p "Type $1 to continue: " reply || die 'Cancelled'
     [[ $reply == "$1" ]] || die 'Cancelled'
 }
 
@@ -281,12 +280,6 @@ practice() {
     recovered=$(find "$1/lost+found" -mindepth 1 -print -quit)
     [[ -z $recovered ]] || die 'Recovery files present'
 }
-confirm_erase() {
-    local reply
-    IFS= read -r -p 'Type ERASE to continue: ' reply || die 'Cancelled'
-    [[ $reply == ERASE ]] || die 'Cancelled'
-}
-
 prepare() {
     local mode=$1 number=$2 link mapped
     target "$number"
@@ -297,7 +290,7 @@ prepare() {
     [[ $mode == init ]] || return 0
     banner "ERASE $label partition 2 ONLY | serial $serial | old LUKS $luks"
     command -v mkfs.ext4 >/dev/null || die 'Missing mkfs.ext4'
-    confirm_erase
+    confirm ERASE
     alone "$serial"
     identity
     same_disk
@@ -436,7 +429,6 @@ main() {
         'check 1'|'check 2'|'init 1'|'init 2') prepare "$@" ;;
         'empty 1'|'empty 2')
             target "$2"
-            confirm DEVICE
             bind_drive read
             empty_target "$mnt"
             release_drive

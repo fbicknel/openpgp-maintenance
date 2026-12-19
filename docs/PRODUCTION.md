@@ -169,7 +169,8 @@ p() { bash /tmp/p "$@"; }
 ```
 
 Run each following command separately. Wait for final PASS and exit 0
-before continuing. Confirmation words are hidden. Enter disk credentials
+before continuing. In prod3, confirmation words are visible as you type. Passwords and
+passphrases remain hidden. Older prod2 copies hide confirmation words. Enter disk credentials
 only at cryptsetup, key credentials only at OpenPGP or SSH prompts.
 
 **Fresh boot with prod3:** Skip the upgrade instructions below. Go to
@@ -316,8 +317,8 @@ ext4 filesystem. Enter the same new passphrase again. After init reports PASS, c
    unmounted with `lsblk`. Leave the boot drive connected. Physically
    unplug the small drive and plug the same one back in. No reboot.
 3. Run `p empty 1` for drive 1 or `p empty 2` for drive 2. Compare
-   the displayed serial and LUKS UUID with your records before typing
-   DEVICE. Unlock with the new disk passphrase. Require empty verification
+   the displayed serial and LUKS UUID with your records. Only prod2 asks for DEVICE
+   during this empty check. Unlock with the new disk passphrase. Require empty verification
    PASS and exit 0. Do not run init again if this check fails.
 
 Check the profile below against lsblk on first use.
