@@ -22,6 +22,37 @@ reject() {
     set -e
     ((rc != 0)) || die "Accepted $1"
 }
+confirm ERASE <<< ERASE
+reject confirm ERASE <<< erase
+reject confirm ERASE <<< 'ERASE '
+reject confirm ERASE <<< YES
+reject confirm ERASE < /dev/null
+reject confirm MATCH <<< match
+reject confirm MATCH <<< 'MATCH '
+python3 - "$tmp/functions" <<'PY'
+import os, pty, sys, signal
+signal.alarm(10)
+pid, fd = pty.fork()
+if not pid:
+    os.execlp("bash", "bash", "-c", 'source "$1"; shift; for word do confirm "$word"; done; echo FINISHED',
+              "test", sys.argv[1], "MATCH", "SAVE 1", "DEVICE", "PASS", "RECORDED", "ERASE")
+def expect(value):
+    data = b""
+    while value not in data:
+        data += os.read(fd, 1)
+for word in (b"MATCH", b"SAVE 1", b"DEVICE", b"PASS", b"RECORDED", b"ERASE"):
+    expect(b"Type " + word + b" to continue: ")
+    os.write(fd, word + b"\n")
+    expect(word + b"\r\n")
+expect(b"FINISHED")
+assert os.waitpid(pid, 0)[1] == 0
+os.close(fd)
+PY
+declare -f prepare | awk '
+    /cryptsetup luksFormat/ {format=NR}
+    /same new passphrase again/ {notice=NR}
+    /cryptsetup open/ {unlock=NR}
+    END {exit !(format && format < notice && notice < unlock)}'
 work=$tmp
 truncate -s 2048 super
 printf '\123\357\001\000' | dd of=super bs=1 seek=1080 conv=notrunc status=none

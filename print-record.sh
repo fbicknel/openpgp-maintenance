@@ -57,13 +57,13 @@ kit() {
         die 'Unexpected release manifest or ceremony'
     git diff --quiet HEAD -- || die 'Use a clean reviewed checkout'
     commit=$(git rev-parse HEAD)
-    driver=$(bash bundle-production.sh | sha256sum | cut -d' ' -f1) || die "Cannot build prod2"
+    driver=$(bash bundle-production.sh | sha256sum | cut -d' ' -f1) || die "Cannot build prod3"
     echo
-    echo "prod2 commit $commit"
+    echo "prod3 commit $commit"
     echo 'SHA-256    Compare every digit before use'
     echo 'RAM /tmp/c    0.1.4 ceremony'
     hash "$release/verification/ceremony.sh"
-    echo 'RAM /tmp/p    prod2'
+    echo 'RAM /tmp/p    prod3'
     echo "$driver"
     echo 'Release keyring'
     hash "$release/verification/keyring.gpg"

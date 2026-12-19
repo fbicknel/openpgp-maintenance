@@ -1,4 +1,4 @@
-OPENPGP   /   1    KIT RECORD                         prod2
+OPENPGP   /   1    KIT RECORD                         prod3
 Do not use with production keys until the release is approved.
 Keep independently of the USB media. Replace only after requalification.
 
@@ -35,6 +35,6 @@ ________________________________________________________________
 [ ] Vendor signature and ISO checked   [ ] Boot regions checked
 [ ] Signed release and payload checked [ ] Both public copies checked
 
-Reviewed prod2 SHA-256 (both public copies and RAM copy)
+Reviewed prod3 SHA-256 (both public copies and RAM copy)
 ________________________________________________________________
 Driver commit ________________________________________

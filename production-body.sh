@@ -2,8 +2,7 @@
 banner() { printf '\n\n\033[7m %s \033[0m\n\n' "$*"; }
 confirm() {
     local reply
-    read -rs -p "Type $1 to continue (hidden): " reply
-    echo
+    IFS= read -r -p "Type $1 to continue: " reply || die 'Cancelled'
     [[ $reply == "$1" ]] || die 'Cancelled'
 }
 
@@ -291,19 +290,22 @@ prepare() {
     [[ $mode == init ]] || return 0
     banner "ERASE $label partition 2 ONLY | serial $serial | old LUKS $luks"
     command -v mkfs.ext4 >/dev/null || die 'Missing mkfs.ext4'
-    confirm "ERASE $label"
+    confirm ERASE
     alone "$serial"
     identity
     same_disk
     link=/dev/disk/by-partuuid/$part
     [[ $(readlink -e "$link") == "$dev" && $(cryptsetup luksUUID "$link") == "$luks" ]] ||
         die 'Device changed'
-    banner 'NEW LUKS | Use a fresh independent production credential'
+    banner "NEW LUKS | $label"
+    echo 'At the overwrite prompt type YES. Enter a new disk passphrase twice.'
     cryptsetup luksFormat --type luks2 --verify-passphrase "$link"
     identity
     same_disk
     luks=$(check_luks)
     [[ $luks =~ ^[a-f0-9-]{36}$ && $(readlink -e "$link") == "$dev" ]] || die 'New LUKS identity missing'
+    banner "UNLOCK | $label"
+    echo 'Enter the same new passphrase again to unlock the drive and create ext4.'
     cryptsetup open --type luks2 "$link" "$mapping"
     opened=yes
     mapped=$(readlink -e "/dev/mapper/$mapping")
@@ -312,7 +314,11 @@ prepare() {
        $(cryptsetup luksUUID "$dev") == "$luks" ]] || die 'Mapping changed'
     mkfs.ext4 -L "$label" "$mapped"
     release_drive
-    result="$label initialized. Record LUKS $luks and reconnect for empty check."
+    result="$label initialized and closed.
+PRODUCTION-RECORD.txt | Drive $number | LUKS UUID
+$luks
+Leave the boot drive connected. Unplug drive $number and plug it back in.
+Run: p empty $number"
 }
 empty_target() (
     cd "$1"
@@ -423,7 +429,6 @@ main() {
         'check 1'|'check 2'|'init 1'|'init 2') prepare "$@" ;;
         'empty 1'|'empty 2')
             target "$2"
-            confirm DEVICE
             bind_drive read
             empty_target "$mnt"
             release_drive
